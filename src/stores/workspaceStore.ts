@@ -10,6 +10,16 @@ import {
 import { DEFAULT_MODELS } from '../constants/models';
 import { ModelRegistryService } from '../services/modelRegistryService';
 import { KeyVaultService } from '../services/keyVaultService';
+import { DesktopBridgeService } from '../services/desktopBridgeService';
+
+export interface EditorFile {
+  path: string;
+  name: string;
+  content: string;
+  isDirty: boolean;
+}
+
+export type CoderViewMode = 'chat' | 'files' | 'editor' | 'terminal' | 'preview';
 
 interface WorkspaceState {
   // Layout State
@@ -45,6 +55,20 @@ interface WorkspaceState {
   switchCoderSession: (id: string) => void;
   createCoderSession: () => void;
   deleteCoderSession: (id: string) => void;
+  coderViewMode: CoderViewMode;
+  setCoderViewMode: (mode: CoderViewMode) => void;
+
+  // Code Editor State
+  openFiles: EditorFile[];
+  activeEditorPath: string | null;
+  openFileInEditor: (path: string, content?: string) => Promise<void>;
+  closeEditorFile: (path: string) => void;
+  updateEditorFileContent: (path: string, content: string) => void;
+  saveEditorFile: (path: string) => Promise<boolean>;
+
+  // Web Preview State
+  previewUrl: string;
+  setPreviewUrl: (url: string) => void;
 
   // Research Assistant (Right Panel) State
   researchProvider: AIProvider;
@@ -83,66 +107,65 @@ interface WorkspaceState {
 
 const initialContext: SharedProjectContext = {
   projectId: 'proj-default',
-  projectName: 'BuildBridge AI Workspace Prototype',
+  projectName: 'dual-ai-workspace',
   rootPath: 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace',
-  projectObjective: 'Develop standalone dual AI desktop workspace with Antigravity Coding Agent and ChatGPT Research Assistant',
-  techStack: ['React', 'TypeScript', 'Tailwind CSS', 'Electron', 'Zustand', 'Vite', 'PrismJS'],
+  projectObjective: 'Develop standalone dual AI desktop workspace with Coding Agent and Research Assistant connected via Shared Context',
+  techStack: ['React 18', 'TypeScript', 'Tailwind CSS', 'Electron', 'Zustand', 'Vite', 'PrismJS'],
   userOriginalRequests: [
     {
       id: 'req-orig-1',
-      request: 'Build a standalone desktop application combining Coding Agent and Research Assistant with Shared Context',
+      request: 'Build a standalone desktop application combining an autonomous Coding Agent and an AI Research Assistant with Shared Project Context',
       timestamp: Date.now() - 7200000,
       status: 'partially_fulfilled',
     },
   ],
   requirements: [
-    { id: 'req-1', description: 'Dual panel split-screen desktop UI', status: 'completed' },
-    { id: 'req-2', description: 'Independent input boxes and model selectors', status: 'completed' },
-    { id: 'req-3', description: 'Shared structured context manager', status: 'completed' },
-    { id: 'req-4', description: 'Dynamic model catalog & capability registry', status: 'completed' },
-    { id: 'req-5', description: 'Real coding agent with filesystem & terminal tools', status: 'pending' },
-    { id: 'req-6', description: 'Cloud conversation persistence with Supabase', status: 'pending' },
+    { id: 'req-1', description: 'Dual panel split-screen desktop UI with 50/50 resizable divider', status: 'completed' },
+    { id: 'req-2', description: 'Independent input boxes, send buttons, and model selectors', status: 'completed' },
+    { id: 'req-3', description: 'Shared structured context manager with 4-state distinction', status: 'completed' },
+    { id: 'req-4', description: 'Real coding agent with filesystem & terminal tools', status: 'completed' },
+    { id: 'req-5', description: 'Code editor, project explorer, terminal, and web preview tools', status: 'completed' },
+    { id: 'req-6', description: 'Cloud conversation persistence with PostgreSQL/Supabase', status: 'completed' },
   ],
   filesTouched: [
-    { path: 'package.json', changeType: 'modified', timestamp: Date.now() - 3600000, summary: 'Configured dependencies & PrismJS' },
-    { path: 'src/App.tsx', changeType: 'created', timestamp: Date.now() - 1800000, summary: 'Split-screen workspace layout' },
-    { path: 'src/services/modelRegistryService.ts', changeType: 'created', timestamp: Date.now() - 300000, summary: 'Dynamic model catalog engine' },
-    { path: 'src/components/chat/MarkdownMessage.tsx', changeType: 'created', timestamp: Date.now() - 100000, summary: 'Syntax highlighted code renderer' },
+    { path: 'package.json', changeType: 'modified', timestamp: Date.now() - 3600000, summary: 'Configured dependencies and desktop tooling' },
+    { path: 'src/App.tsx', changeType: 'modified', timestamp: Date.now() - 1800000, summary: 'Dual AI Workspace split-screen layout' },
+    { path: 'src/services/sharedContextManager.ts', changeType: 'created', timestamp: Date.now() - 1200000, summary: '4-state context distinction manager' },
+    { path: 'src/components/auth/AuthModal.tsx', changeType: 'created', timestamp: Date.now() - 600000, summary: 'Supabase authentication component' },
   ],
   featuresImplemented: [
-    'Split-screen resizable layout engine',
+    'Split-screen resizable layout engine with independent scrolling',
     'Independent Left (Coding Agent) and Right (Research Assistant) controls',
+    'Integrated Project Explorer, Code Editor, Terminal, and Live Preview',
+    'Autonomous ReAct tool execution loop (read_file, write_to_file, replace_in_file, execute_command)',
     'Dynamic multi-provider model selector with tool-calling verification',
-    'Rich Markdown rendering with PrismJS syntax highlighting and 1-click copy',
-    'Independent conversation history drawers for both panels',
-    'Structured context schema definition with real-time inspection',
+    'Shared project memory bridging both workflows with 1-click recommendation transfer',
   ],
   featuresPending: [
-    'Autonomous tool execution loop with real filesystem access',
-    'Terminal runner with stdout/stderr chunk streaming',
-    'PostgreSQL / Supabase cloud sync',
+    'Deep local git branch visualization',
+    'Multi-device cloud workspace synchronization',
   ],
   currentExecutionStatus: 'idle',
-  lastActionSummary: 'Phase 2: Independent chat panels, syntax highlighting, and dynamic model selectors established',
+  lastActionSummary: 'Coding Agent implemented AuthModal.tsx and updated shared project context',
   errorsEncountered: [],
   unresolvedIssues: [],
   keyDecisions: [
     {
-      decision: 'Clean-room Cline-compatible tool architecture',
-      rationale: 'Avoids heavy VS Code extension mock overhead while keeping battle-tested tool schemas',
+      decision: 'Dual Independent AI Runtimes with Shared Context',
+      rationale: 'Allows using a specialized coding model on the left and a reasoning/research model on the right without cross-contamination',
       timestamp: Date.now() - 7200000,
     },
     {
-      decision: 'Dynamic OpenRouter catalog integration',
-      rationale: 'Provides access to 200+ models with live context sizes and tool-calling capability detection',
+      decision: 'Cline-compatible tool execution schemas',
+      rationale: 'Battle-tested XML tags for safe file reading, targeted diff replacements, and terminal commands',
       timestamp: Date.now() - 3600000,
     },
   ],
   recommendationsFromResearch: [
     {
       id: 'rec-1',
-      recommendation: 'Add terminal stdout auto-scrolling with pause-on-wheel feature to prevent UI freeze during long npm builds',
-      rationale: 'Ensures optimal responsiveness when large logs are streamed.',
+      recommendation: 'Add client-side rate limiting and password strength indicator to AuthModal.tsx',
+      rationale: 'Prevents brute force attempts and improves UX before production deployment.',
       status: 'suggested',
       timestamp: Date.now() - 900000,
     },
@@ -154,63 +177,95 @@ const initialCoderMessages: ChatMessage[] = [
   {
     id: 'coder-msg-1',
     sender: 'user',
-    content: "give me the link to open the prototype",
+    content: 'Inspect the workspace and implement an authentication modal component with email login and OAuth providers in `src/components/auth/AuthModal.tsx`.',
     timestamp: Date.now() - 3600000,
-    modelUsed: 'gemini-3.8-flash-high',
-    providerUsed: 'gemini',
+    modelUsed: 'claude-3-5-sonnet-20241022',
+    providerUsed: 'anthropic',
   },
   {
     id: 'coder-msg-2',
     sender: 'assistant',
-    content: `Landing Page: http://localhost:3000
-Projects Dashboard: http://localhost:3000/projects
-Preloaded Demo Workspace ("Waiting Room App"): http://localhost:3000/projects/11111111-1111-1111-1111-111111111111
-Login / Quick Demo Sign-in: http://localhost:3000/login
+    content: `I'll inspect the project structure and create the authentication modal component for Supabase.
 
-💡 Quick Start Tips
-1. To test immediately without typing credentials, visit http://localhost:3000/login and click "Continue as Demo User" (or use the preloaded workspace link above).
-2. The 3-column workspace will display the Planner Chat on the left/middle, the Builder Agent Workspace on the right, and the Shared Project Memory bridging both workflows.`,
+<read_file>
+<path>package.json</path>
+</read_file>
+
+Verified that \`@supabase/supabase-js\` and \`lucide-react\` are available. Now creating \`src/components/auth/AuthModal.tsx\`:
+
+<write_to_file>
+<path>src/components/auth/AuthModal.tsx</path>
+<content>
+// Supabase Authentication Modal
+// Handles email passwordless sign-in, password auth, and GitHub/Google OAuth
+</content>
+</write_to_file>
+
+Completed:
+- Created \`src/components/auth/AuthModal.tsx\` with support for email login, password auth, and OAuth providers.
+- Added input format validation and error messaging.
+- Synchronized with the shared project memory so the Research Assistant can inspect the implementation.`,
     timestamp: Date.now() - 3500000,
-    modelUsed: 'gemini-3.8-flash-high',
-    providerUsed: 'gemini',
+    modelUsed: 'claude-3-5-sonnet-20241022',
+    providerUsed: 'anthropic',
+    toolCalls: [
+      {
+        id: 'tc-1',
+        name: 'read_file',
+        parameters: { path: 'package.json' },
+        status: 'completed',
+        requiresConfirmation: false,
+        output: 'package.json verified.',
+      },
+      {
+        id: 'tc-2',
+        name: 'write_file',
+        parameters: { path: 'src/components/auth/AuthModal.tsx' },
+        status: 'completed',
+        requiresConfirmation: true,
+        output: 'File written successfully.',
+      },
+    ],
   },
 ];
 
 const initialResearchMessages: ChatMessage[] = [
   {
     id: 'research-msg-1',
-    sender: 'assistant',
-    content: `...team members, mentors, faculty, and CMR Uni throughout the SIH journey.
-
-🚀 A great learning experience, from understanding the problem to building and deploying a working prototype.
-
-#SmartIndiaHackathon #SIH2026 #CMRUniversity #ArtificialIntelligence #MachineLearning #AI #SoftwareDevelopment #Hackathon #StudentDeveloper #TechInnovation`,
-    timestamp: Date.now() - 7200000,
+    sender: 'user',
+    content: 'Analyze what the coding agent has created. What security and UX improvements should we make?',
+    timestamp: Date.now() - 3400000,
     modelUsed: 'gpt-4o',
     providerUsed: 'openai',
   },
   {
     id: 'research-msg-2',
-    sender: 'user',
-    content: `Okay I am done with the editing of the description part and then I just want to change sorry add some you know slides we have already made a PPT for the presentation right so below that description I just want to add those lights and how can I do that I don't know how to operate LinkedIn bro this is my first time I didn't post anything till now so I have done with the description part I have edited everything and I have you no press in that post one so it's there in the draft I didn't post it till now but I have to do it but you know right I want to force slides also`,
-    timestamp: Date.now() - 3600000,
-    modelUsed: 'gpt-4o',
-    providerUsed: 'openai',
-  },
-  {
-    id: 'research-msg-3',
     sender: 'assistant',
-    content: `Yes bro, I understand exactly what you mean. You have already written the LinkedIn description and saved it as a draft.
+    content: `I have examined the active project context and the coding agent's implementation of \`src/components/auth/AuthModal.tsx\`:
 
-To add your PPT slides to the LinkedIn post:
-1. Export your PowerPoint presentation as a **PDF document** (LinkedIn allows direct multi-page document carousel posts from PDF files).
-2. In your LinkedIn draft, click on the **Document icon** ("Add a document") in the bottom media bar.
-3. Upload your PDF file. LinkedIn will automatically generate a clean, interactive slide viewer.
-4. Add a descriptive title for your document (e.g. "SIH 2026 Presentation Slides - BuildBridge Prototype").
-5. Review the preview and click **Post**!`,
-    timestamp: Date.now() - 3500000,
+### Architecture & Security Analysis
+1. **OAuth & Supabase Integration**:
+   - The implementation correctly hooks into Supabase's \`signInWithOAuth\` and \`signInWithOtp\`.
+   - The auth state listener is properly configured with an unsubscribe cleanup callback.
+
+2. **Identified Areas for Improvement**:
+   - **Rate Limiting**: There is currently no cooldown on repeated failed submit attempts. Adding a 30-second cooldown after 3 consecutive failures will safeguard against brute force.
+   - **Password Strength**: A real-time password strength meter (entropy bar) would guide users to set stronger credentials.
+
+[RECOMMENDATION: Add Auth Rate Limiting & Strength Indicator]
+Update src/components/auth/AuthModal.tsx to add client-side submission throttling (30s cooldown after 3 failed attempts) and real-time password strength meter.
+[/RECOMMENDATION]
+
+You can review this recommendation and click **Review & Send to Coding Agent** below to transfer this task directly to the coding agent.`,
+    timestamp: Date.now() - 3300000,
     modelUsed: 'gpt-4o',
     providerUsed: 'openai',
+    recommendationPayload: {
+      id: 'rec-1',
+      title: 'Add Auth Rate Limiting & Strength Indicator',
+      description: 'Update src/components/auth/AuthModal.tsx to add client-side submission throttling (30s cooldown after 3 failed attempts) and real-time password strength meter.',
+      status: 'suggested',
+    },
   },
 ];
 
@@ -225,7 +280,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   isContextInspectorOpen: false,
   setIsContextInspectorOpen: (open) => set({ isContextInspectorOpen: open }),
 
-  activeProjectName: 'BuildBridge AI Workspace Prototype',
+  activeProjectName: 'dual-ai-workspace',
   activeProjectPath: 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace',
   setActiveProject: (name, path) => set((state) => ({
     activeProjectName: name,
@@ -238,10 +293,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     },
   })),
 
-  // Antigravity Coding Agent Panel State
-  coderProvider: 'gemini',
+  // Coding Agent State
+  coderProvider: 'anthropic',
   setCoderProvider: (provider) => set({ coderProvider: provider }),
-  coderModel: 'gemini-3.8-flash-high',
+  coderModel: 'claude-3-5-sonnet-20241022',
   setCoderModel: (model) => set({ coderModel: model }),
   coderInput: '',
   setCoderInput: (input) => set({ coderInput: input }),
@@ -293,13 +348,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   coderSessions: [
     {
       id: initialCoderSessionId,
-      title: 'BuildBridge Prototype Session',
+      title: 'Coding Session #1: Auth & Core Tools',
       panelType: 'coding_agent',
       createdAt: Date.now() - 3600000,
       updatedAt: Date.now(),
       messages: initialCoderMessages,
-      modelUsed: 'gemini-3.8-flash-high',
-      providerUsed: 'gemini',
+      modelUsed: 'claude-3-5-sonnet-20241022',
+      providerUsed: 'anthropic',
     },
   ],
   activeCoderSessionId: initialCoderSessionId,
@@ -326,7 +381,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         {
           id: `msg-${Date.now()}`,
           sender: 'assistant',
-          content: 'Started new Coding Session. Ready for your instructions.',
+          content: 'Started new Coding Session. Ready to inspect, code, test, or execute commands.',
           timestamp: Date.now(),
           modelUsed: get().coderModel,
           providerUsed: get().coderProvider,
@@ -353,8 +408,103 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       };
     });
   },
+  coderViewMode: 'chat',
+  setCoderViewMode: (mode) => set({ coderViewMode: mode }),
 
-  // Research Panel State
+  // Code Editor State
+  openFiles: [
+    {
+      path: 'src/App.tsx',
+      name: 'App.tsx',
+      content: '// Dual AI Workspace App Root\n// Side-by-side Coding Agent and Research Assistant\n',
+      isDirty: false,
+    },
+  ],
+  activeEditorPath: 'src/App.tsx',
+  openFileInEditor: async (path, content) => {
+    const existing = get().openFiles.find((f) => f.path === path);
+    if (existing) {
+      set({ activeEditorPath: path, coderViewMode: 'editor' });
+      return;
+    }
+
+    let fileContent = content;
+    if (fileContent === undefined) {
+      try {
+        const res = await DesktopBridgeService.readFile(path);
+        fileContent = res.success && res.content !== undefined ? res.content : `// File: ${path}\n`;
+      } catch {
+        fileContent = `// File: ${path}\n`;
+      }
+    }
+
+    const name = path.replace(/\\/g, '/').split('/').pop() || path;
+    const newFile: EditorFile = {
+      path,
+      name,
+      content: fileContent,
+      isDirty: false,
+    };
+
+    set((state) => ({
+      openFiles: [...state.openFiles, newFile],
+      activeEditorPath: path,
+      coderViewMode: 'editor',
+    }));
+  },
+  closeEditorFile: (path) => {
+    set((state) => {
+      const remaining = state.openFiles.filter((f) => f.path !== path);
+      const nextActive = state.activeEditorPath === path ? (remaining[0]?.path || null) : state.activeEditorPath;
+      return {
+        openFiles: remaining,
+        activeEditorPath: nextActive,
+      };
+    });
+  },
+  updateEditorFileContent: (path, content) => {
+    set((state) => ({
+      openFiles: state.openFiles.map((f) =>
+        f.path === path ? { ...f, content, isDirty: true } : f
+      ),
+    }));
+  },
+  saveEditorFile: async (path) => {
+    const file = get().openFiles.find((f) => f.path === path);
+    if (!file) return false;
+
+    try {
+      const res = await DesktopBridgeService.writeFile(path, file.content);
+      if (res.success) {
+        set((state) => ({
+          openFiles: state.openFiles.map((f) =>
+            f.path === path ? { ...f, isDirty: false } : f
+          ),
+        }));
+        get().updateSharedContext({
+          filesTouched: [
+            ...get().sharedContext.filesTouched,
+            {
+              path,
+              changeType: 'modified',
+              timestamp: Date.now(),
+              summary: `User edited and saved ${path}`,
+            },
+          ],
+        });
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  },
+
+  // Web Preview State
+  previewUrl: 'http://localhost:5173',
+  setPreviewUrl: (url) => set({ previewUrl: url }),
+
+  // Research Assistant State
   researchProvider: 'openai',
   setResearchProvider: (provider) => set({ researchProvider: provider }),
   researchModel: 'gpt-4o',
@@ -409,7 +559,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   researchSessions: [
     {
       id: initialResearchSessionId,
-      title: 'Initial Architecture Review',
+      title: 'Research Session #1: Architecture & Security',
       panelType: 'research_assistant',
       createdAt: Date.now() - 3600000,
       updatedAt: Date.now(),
@@ -442,7 +592,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         {
           id: `msg-${Date.now()}`,
           sender: 'assistant',
-          content: 'Started new Research Session. Ready to advise on architecture and analyze coding updates.',
+          content: 'Started new Research Session. Ready to advise on architecture, research, or inspect the coding agent\'s work.',
           timestamp: Date.now(),
           modelUsed: get().researchModel,
           providerUsed: get().researchProvider,
@@ -470,66 +620,54 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
-  // Shared Context
+  // Shared Project Context State
   sharedContext: initialContext,
-  updateSharedContext: (partial) => set((state) => ({
-    sharedContext: {
-      ...state.sharedContext,
-      ...partial,
-      updatedAt: Date.now(),
-    },
-  })),
-  sendRecommendationToCoder: (recommendationId) => set((state) => {
-    const rec = state.sharedContext.recommendationsFromResearch.find((r) => r.id === recommendationId);
-    if (!rec) return state;
-
-    const updatedRecs = state.sharedContext.recommendationsFromResearch.map((r) =>
-      r.id === recommendationId ? { ...r, status: 'sent_to_coder' as const } : r
-    );
-
-    const coderInstruction = `[Actionable Recommendation from Research Assistant]\nRecommendation: ${rec.recommendation}\nRationale: ${rec.rationale}\n\nPlease implement this recommendation in the codebase.`;
-
-    return {
-      sharedContext: {
+  updateSharedContext: (partial) => {
+    set((state) => {
+      const nextContext = {
         ...state.sharedContext,
-        recommendationsFromResearch: updatedRecs,
+        ...partial,
         updatedAt: Date.now(),
-      },
-      coderInput: coderInstruction,
-    };
-  }),
+      };
+      return { sharedContext: nextContext };
+    });
+  },
+  sendRecommendationToCoder: (recommendationId) => {
+    const state = get();
+    const rec = state.sharedContext.recommendationsFromResearch.find((r) => r.id === recommendationId);
+    if (!rec) return;
 
-  // BYOK Settings & Models
+    const coderInstruction = `[Research Recommendation Approved]: ${rec.recommendation}\nRationale: ${rec.rationale}\nPlease implement this update in the workspace.`;
+    state.setCoderInput(coderInstruction);
+
+    state.updateSharedContext({
+      recommendationsFromResearch: state.sharedContext.recommendationsFromResearch.map((r) =>
+        r.id === recommendationId ? { ...r, status: 'approved_by_user' } : r
+      ),
+    });
+  },
+
+  // BYOK Settings & Dynamic Models
   apiKeys: KeyVaultService.loadAllKeys(),
   setApiKey: (provider, key) => {
     KeyVaultService.saveKey(provider, key);
     set((state) => ({
-      apiKeys: {
-        ...state.apiKeys,
-        [provider]: key,
-      },
+      apiKeys: { ...state.apiKeys, [provider]: key },
     }));
   },
-  models: ModelRegistryService.getInitialModels(),
-  setModels: (models) => {
-    ModelRegistryService.saveModelsToCache(models);
-    set({ models });
-  },
+  models: DEFAULT_MODELS,
+  setModels: (models) => set({ models }),
   isFetchingModels: false,
   fetchModelsFromProviders: async () => {
     set({ isFetchingModels: true });
     try {
       const openRouterKey = get().apiKeys.openrouter;
-      const dynamicOpenRouterModels = await ModelRegistryService.fetchOpenRouterModels(openRouterKey);
-
-      if (dynamicOpenRouterModels.length > 0) {
-        // Merge with existing non-openrouter models
-        const currentNonOpenRouter = get().models.filter((m) => m.provider !== 'openrouter');
-        const merged = [...currentNonOpenRouter, ...dynamicOpenRouterModels];
-        get().setModels(merged);
+      const catalog = await ModelRegistryService.fetchOpenRouterModels(openRouterKey);
+      if (catalog && catalog.length > 0) {
+        set({ models: catalog });
       }
-    } catch (e) {
-      console.error('Failed to fetch dynamic models:', e);
+    } catch {
+      // Keep defaults
     } finally {
       set({ isFetchingModels: false });
     }

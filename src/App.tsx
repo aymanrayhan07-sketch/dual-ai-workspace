@@ -1,16 +1,10 @@
 import React, { useState } from 'react';
-import { AntigravityHeader } from './components/layout/AntigravityHeader';
-import { ChatGPTHeader } from './components/layout/ChatGPTHeader';
+import { AppTitleBar } from './components/layout/AppTitleBar';
 import { ResizableSplitter } from './components/layout/ResizableSplitter';
-import { AntigravityCodingPanel } from './components/panels/AntigravityCodingPanel';
-import { AntigravityFileViewDrawer } from './components/panels/AntigravityFileViewDrawer';
-import { AntigravityTerminalDrawer } from './components/panels/AntigravityTerminalDrawer';
-import { ChatGPTResearchPanel } from './components/panels/ChatGPTResearchPanel';
-import { ChatGPTVoiceModal } from './components/chat/ChatGPTVoiceModal';
-import { ChatGPTUpgradeModal } from './components/chat/ChatGPTUpgradeModal';
+import { CodingAgentWorkspace } from './components/panels/CodingAgentWorkspace';
+import { ResearchWorkspace } from './components/panels/ResearchWorkspace';
 import { SharedContextInspector } from './components/shared-context/SharedContextInspector';
 import { SettingsModal } from './components/settings/SettingsModal';
-import { InstallIDEModal } from './components/layout/InstallIDEModal';
 import { AuthModal } from './components/auth/AuthModal';
 import { ConversationHistoryDrawer } from './components/chat/ConversationHistoryDrawer';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
@@ -29,86 +23,63 @@ export const App: React.FC = () => {
     switchResearchSession,
     createResearchSession,
     deleteResearchSession,
+    isSettingsOpen,
     setIsSettingsOpen,
-    setIsContextInspectorOpen,
-    setResearchInput
+    isContextInspectorOpen,
+    setIsContextInspectorOpen
   } = useWorkspaceStore();
 
-  const [isFileViewOpen, setIsFileViewOpen] = useState(false);
-  const [isTerminalOpen, setIsTerminalOpen] = useState(false);
-  const [isAntigravityHistoryOpen, setIsAntigravityHistoryOpen] = useState(false);
-  const [isChatGPTSidebarOpen, setIsChatGPTSidebarOpen] = useState(false);
-  const [isIDEModalOpen, setIsIDEModalOpen] = useState(false);
+  const [isCoderHistoryOpen, setIsCoderHistoryOpen] = useState(false);
+  const [isResearchHistoryOpen, setIsResearchHistoryOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [isVoiceModalOpen, setIsVoiceModalOpen] = useState(false);
-  const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
 
   return (
-    <div className="h-screen w-screen flex flex-row bg-[#0b0e14] text-[#e3e3e3] overflow-hidden select-none font-sans">
+    <div className="h-screen w-screen flex flex-col bg-[#0d1117] text-[#c9d1d9] overflow-hidden select-none font-sans">
       {/* ============================================================== */}
-      {/* LEFT WINDOW: GOOGLE ANTIGRAVITY CODING AGENT WORKSPACE         */}
+      {/* 1. UNIFIED APPLICATION TITLE BAR                               */}
       {/* ============================================================== */}
-      <div
-        style={{ width: `${splitRatio}%` }}
-        className="h-full flex flex-col overflow-hidden min-w-[340px] border-r border-[#282a2d] bg-[#131314] relative"
-      >
-        <ErrorBoundary fallbackTitle="Antigravity Window Error">
-          {/* Antigravity Titlebar & Navigation Toolbar */}
-          <AntigravityHeader
-            onToggleFileView={() => setIsFileViewOpen(!isFileViewOpen)}
-            onToggleTerminal={() => setIsTerminalOpen(!isTerminalOpen)}
-            onToggleIDEModal={() => setIsIDEModalOpen(true)}
-            onOpenSettings={() => setIsSettingsOpen(true)}
-          />
+      <AppTitleBar
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenContextInspector={() => setIsContextInspectorOpen(true)}
+        onOpenAuth={() => setIsAuthOpen(true)}
+      />
 
-          {/* Antigravity Main Chat Stream & Signature Input Box */}
-          <div className="flex-1 overflow-hidden relative">
-            <AntigravityCodingPanel />
-
-            {/* Antigravity File View Explorer Drawer */}
-            <AntigravityFileViewDrawer
-              isOpen={isFileViewOpen}
-              onClose={() => setIsFileViewOpen(false)}
+      {/* ============================================================== */}
+      {/* 2. DUAL SPLIT-SCREEN WORKSPACE CONTAINER                       */}
+      {/* ============================================================== */}
+      <div className="flex-1 flex flex-row overflow-hidden relative">
+        {/* ============================================================ */}
+        {/* LEFT WORKSPACE: CODING AGENT WORKSPACE (50%)                 */}
+        {/* ============================================================ */}
+        <div
+          style={{ width: `${splitRatio}%` }}
+          className="h-full flex flex-col overflow-hidden min-w-[340px] border-r border-[#30363d] bg-[#0d1117]"
+        >
+          <ErrorBoundary fallbackTitle="Coding Agent Workspace Error">
+            <CodingAgentWorkspace
+              onToggleHistory={() => setIsCoderHistoryOpen(true)}
             />
+          </ErrorBoundary>
+        </div>
 
-            {/* Antigravity Terminal Runner Drawer */}
-            <AntigravityTerminalDrawer
-              isOpen={isTerminalOpen}
-              onClose={() => setIsTerminalOpen(false)}
+        {/* ============================================================ */}
+        {/* DRAGGABLE RESIZER SPLITTER                                    */}
+        {/* ============================================================ */}
+        <ResizableSplitter />
+
+        {/* ============================================================ */}
+        {/* RIGHT WORKSPACE: RESEARCH AI ASSISTANT (50%)                 */}
+        {/* ============================================================ */}
+        <div
+          style={{ width: `${100 - splitRatio}%` }}
+          className="h-full flex flex-col overflow-hidden min-w-[340px] bg-[#0d1117]"
+        >
+          <ErrorBoundary fallbackTitle="Research Assistant Workspace Error">
+            <ResearchWorkspace
+              onToggleHistory={() => setIsResearchHistoryOpen(true)}
             />
-          </div>
-        </ErrorBoundary>
-      </div>
-
-      {/* ============================================================== */}
-      {/* DRAGGABLE RESIZER SPLITTER                                      */}
-      {/* ============================================================== */}
-      <ResizableSplitter />
-
-      {/* ============================================================== */}
-      {/* RIGHT WINDOW: OFFICIAL CHATGPT RESEARCH ASSISTANT              */}
-      {/* ============================================================== */}
-      <div
-        style={{ width: `${100 - splitRatio}%` }}
-        className="h-full flex flex-col overflow-hidden min-w-[340px] bg-[#212121] relative"
-      >
-        <ErrorBoundary fallbackTitle="ChatGPT Window Error">
-          {/* ChatGPT Titlebar & Navigation Toolbar */}
-          <ChatGPTHeader
-            onToggleSidebar={() => setIsChatGPTSidebarOpen(true)}
-            onNewChat={createResearchSession}
-            onOpenUpgrade={() => setIsUpgradeModalOpen(true)}
-            onOpenContextInspector={() => setIsContextInspectorOpen(true)}
-            onOpenSettings={() => setIsSettingsOpen(true)}
-          />
-
-          {/* ChatGPT Main Chat Stream & Signature Pill Input Box */}
-          <div className="flex-1 overflow-hidden relative">
-            <ChatGPTResearchPanel 
-              onOpenVoiceModal={() => setIsVoiceModalOpen(true)}
-            />
-          </div>
-        </ErrorBoundary>
+          </ErrorBoundary>
+        </div>
       </div>
 
       {/* ============================================================== */}
@@ -116,28 +87,12 @@ export const App: React.FC = () => {
       {/* ============================================================== */}
       <SharedContextInspector />
       <SettingsModal />
-      <InstallIDEModal isOpen={isIDEModalOpen} onClose={() => setIsIDEModalOpen(false)} />
       <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
-      
-      {/* ChatGPT Voice Mode Modal */}
-      <ChatGPTVoiceModal
-        isOpen={isVoiceModalOpen}
-        onClose={() => setIsVoiceModalOpen(false)}
-        onTranscript={(text) => {
-          setResearchInput(text);
-        }}
-      />
 
-      {/* ChatGPT Upgrade Modal */}
-      <ChatGPTUpgradeModal
-        isOpen={isUpgradeModalOpen}
-        onClose={() => setIsUpgradeModalOpen(false)}
-      />
-
-      {/* Antigravity History Drawer */}
+      {/* Coding Agent History Drawer */}
       <ConversationHistoryDrawer
-        isOpen={isAntigravityHistoryOpen}
-        onClose={() => setIsAntigravityHistoryOpen(false)}
+        isOpen={isCoderHistoryOpen}
+        onClose={() => setIsCoderHistoryOpen(false)}
         panelType="coding_agent"
         sessions={coderSessions}
         activeSessionId={activeCoderSessionId}
@@ -146,10 +101,10 @@ export const App: React.FC = () => {
         onDeleteSession={deleteCoderSession}
       />
 
-      {/* ChatGPT History Drawer */}
+      {/* Research Assistant History Drawer */}
       <ConversationHistoryDrawer
-        isOpen={isChatGPTSidebarOpen}
-        onClose={() => setIsChatGPTSidebarOpen(false)}
+        isOpen={isResearchHistoryOpen}
+        onClose={() => setIsResearchHistoryOpen(false)}
         panelType="research_assistant"
         sessions={researchSessions}
         activeSessionId={activeResearchSessionId}
