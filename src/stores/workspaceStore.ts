@@ -20,6 +20,7 @@ export interface EditorFile {
 }
 
 export type CoderViewMode = 'chat' | 'files' | 'editor' | 'terminal' | 'preview';
+export type CoderUtilityTool = 'review' | 'files' | 'terminal' | 'browser' | 'artifacts' | 'tasks';
 
 interface WorkspaceState {
   // Layout State
@@ -29,6 +30,18 @@ interface WorkspaceState {
   setIsSettingsOpen: (open: boolean) => void;
   isContextInspectorOpen: boolean;
   setIsContextInspectorOpen: (open: boolean) => void;
+
+  // Navigation & Sidebars State
+  isLeftSidebarOpen: boolean;
+  setIsLeftSidebarOpen: (open: boolean) => void;
+  isLeftUtilityOpen: boolean;
+  setIsLeftUtilityOpen: (open: boolean) => void;
+  activeLeftUtility: CoderUtilityTool;
+  setActiveLeftUtility: (tool: CoderUtilityTool) => void;
+  isRightSidebarOpen: boolean;
+  setIsRightSidebarOpen: (open: boolean) => void;
+  isQuickFileFinderOpen: boolean;
+  setIsQuickFileFinderOpen: (open: boolean) => void;
   
   // Project Info
   activeProjectName: string;
@@ -54,7 +67,9 @@ interface WorkspaceState {
   activeCoderSessionId: string;
   switchCoderSession: (id: string) => void;
   createCoderSession: () => void;
+  renameCoderSession: (id: string, newTitle: string) => void;
   deleteCoderSession: (id: string) => void;
+  archiveCoderSession: (id: string) => void;
   coderViewMode: CoderViewMode;
   setCoderViewMode: (mode: CoderViewMode) => void;
 
@@ -89,7 +104,9 @@ interface WorkspaceState {
   activeResearchSessionId: string;
   switchResearchSession: (id: string) => void;
   createResearchSession: () => void;
+  renameResearchSession: (id: string, newTitle: string) => void;
   deleteResearchSession: (id: string) => void;
+  archiveResearchSession: (id: string) => void;
 
   // Shared Project Context State
   sharedContext: SharedProjectContext;
@@ -269,8 +286,161 @@ You can review this recommendation and click **Review & Send to Coding Agent** b
   },
 ];
 
-const initialCoderSessionId = 'session-coder-init';
-const initialResearchSessionId = 'session-research-init';
+const initialCoderSessions: ConversationSession[] = [
+  {
+    id: 'session-coder-1',
+    title: 'Dual AI Workspace Architecture',
+    panelType: 'coding_agent',
+    createdAt: Date.now() - 600000, // 10m ago
+    updatedAt: Date.now() - 600000,
+    messages: initialCoderMessages,
+    modelUsed: 'claude-3-5-sonnet-20241022',
+    providerUsed: 'anthropic',
+  },
+  {
+    id: 'session-coder-2',
+    title: 'Ev Journey Planner And Chart',
+    panelType: 'coding_agent',
+    createdAt: Date.now() - 432000000, // 5d ago
+    updatedAt: Date.now() - 432000000,
+    messages: [
+      { id: 'm-2', sender: 'assistant', content: 'EV routing algorithm and chart components configured.', timestamp: Date.now() - 432000000 }
+    ],
+    modelUsed: 'claude-3-5-sonnet-20241022',
+    providerUsed: 'anthropic',
+  },
+  {
+    id: 'session-coder-3',
+    title: 'Run Java Code In VSCode',
+    panelType: 'coding_agent',
+    createdAt: Date.now() - 2073600000, // 24d ago
+    updatedAt: Date.now() - 2073600000,
+    messages: [
+      { id: 'm-3', sender: 'assistant', content: 'Java runner configuration established.', timestamp: Date.now() - 2073600000 }
+    ],
+    modelUsed: 'claude-3-5-sonnet-20241022',
+    providerUsed: 'anthropic',
+  },
+  {
+    id: 'session-coder-4',
+    title: 'Creating New VS Code Workspace',
+    panelType: 'coding_agent',
+    createdAt: Date.now() - 2073600000, // 24d ago
+    updatedAt: Date.now() - 2073600000,
+    messages: [
+      { id: 'm-4', sender: 'assistant', content: 'Workspace files and extensions template initialized.', timestamp: Date.now() - 2073600000 }
+    ],
+    modelUsed: 'claude-3-5-sonnet-20241022',
+    providerUsed: 'anthropic',
+  },
+  {
+    id: 'session-coder-5',
+    title: 'Sylva Living Green Hero',
+    panelType: 'coding_agent',
+    createdAt: Date.now() - 2419200000, // 28d ago
+    updatedAt: Date.now() - 2419200000,
+    messages: [
+      { id: 'm-5', sender: 'assistant', content: 'Landing page hero section built with Tailwind.', timestamp: Date.now() - 2419200000 }
+    ],
+    modelUsed: 'claude-3-5-sonnet-20241022',
+    providerUsed: 'anthropic',
+  },
+  {
+    id: 'session-coder-6',
+    title: 'BuildBridge AI Workspace Prototype',
+    panelType: 'coding_agent',
+    createdAt: Date.now() - 2505600000, // 29d ago
+    updatedAt: Date.now() - 2505600000,
+    messages: [
+      { id: 'm-6', sender: 'assistant', content: 'Initial BuildBridge prototype setup.', timestamp: Date.now() - 2505600000 }
+    ],
+    modelUsed: 'claude-3-5-sonnet-20241022',
+    providerUsed: 'anthropic',
+  },
+];
+
+const initialResearchSessions: ConversationSession[] = [
+  {
+    id: 'session-res-1',
+    title: 'LLM Vs AI Agent Study',
+    panelType: 'research_assistant',
+    createdAt: Date.now() - 300000, // 5m ago
+    updatedAt: Date.now() - 300000,
+    messages: initialResearchMessages,
+    modelUsed: 'gpt-4o',
+    providerUsed: 'openai',
+  },
+  {
+    id: 'session-res-2',
+    title: 'Climate Bootcamp Ideas',
+    panelType: 'research_assistant',
+    createdAt: Date.now() - 86400000, // 1d ago
+    updatedAt: Date.now() - 86400000,
+    messages: [{ id: 'rm-2', sender: 'assistant', content: 'Curriculum ideas for carbon tech and renewable energy modules.', timestamp: Date.now() - 86400000 }],
+    modelUsed: 'gpt-4o',
+    providerUsed: 'openai',
+  },
+  {
+    id: 'session-res-3',
+    title: 'EV Sales Bar Graph',
+    panelType: 'research_assistant',
+    createdAt: Date.now() - 259200000, // 3d ago
+    updatedAt: Date.now() - 259200000,
+    messages: [{ id: 'rm-3', sender: 'assistant', content: 'Comparative analysis of EV adoption curves and charting options.', timestamp: Date.now() - 259200000 }],
+    modelUsed: 'gpt-4o',
+    providerUsed: 'openai',
+  },
+  {
+    id: 'session-res-4',
+    title: 'Climate Tech Program Details',
+    panelType: 'research_assistant',
+    createdAt: Date.now() - 518400000, // 6d ago
+    updatedAt: Date.now() - 518400000,
+    messages: [{ id: 'rm-4', sender: 'assistant', content: 'Grant funding opportunities and research labs survey.', timestamp: Date.now() - 518400000 }],
+    modelUsed: 'gpt-4o',
+    providerUsed: 'openai',
+  },
+  {
+    id: 'session-res-5',
+    title: 'Java Presentation Script',
+    panelType: 'research_assistant',
+    createdAt: Date.now() - 1036800000, // 12d ago
+    updatedAt: Date.now() - 1036800000,
+    messages: [{ id: 'rm-5', sender: 'assistant', content: 'Slide deck speaking notes for Java virtual machine internals.', timestamp: Date.now() - 1036800000 }],
+    modelUsed: 'gpt-4o',
+    providerUsed: 'openai',
+  },
+  {
+    id: 'session-res-6',
+    title: 'Learn Data Structures Generics',
+    panelType: 'research_assistant',
+    createdAt: Date.now() - 1555200000, // 18d ago
+    updatedAt: Date.now() - 1555200000,
+    messages: [{ id: 'rm-6', sender: 'assistant', content: 'Generics type parameters, variance, and heap pollution explanation.', timestamp: Date.now() - 1555200000 }],
+    modelUsed: 'gpt-4o',
+    providerUsed: 'openai',
+  },
+  {
+    id: 'session-res-7',
+    title: 'VTU Modules 3 and 4 Topics',
+    panelType: 'research_assistant',
+    createdAt: Date.now() - 2160000000, // 25d ago
+    updatedAt: Date.now() - 2160000000,
+    messages: [{ id: 'rm-7', sender: 'assistant', content: 'Compiler design and lexical analysis study notes.', timestamp: Date.now() - 2160000000 }],
+    modelUsed: 'gpt-4o',
+    providerUsed: 'openai',
+  },
+  {
+    id: 'session-res-8',
+    title: 'Code overview summary',
+    panelType: 'research_assistant',
+    createdAt: Date.now() - 2592000000, // 1mo ago
+    updatedAt: Date.now() - 2592000000,
+    messages: [{ id: 'rm-8', sender: 'assistant', content: 'High-level architectural overview of repository dependencies.', timestamp: Date.now() - 2592000000 }],
+    modelUsed: 'gpt-4o',
+    providerUsed: 'openai',
+  },
+];
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   splitRatio: 50,
@@ -279,6 +449,18 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setIsSettingsOpen: (open) => set({ isSettingsOpen: open }),
   isContextInspectorOpen: false,
   setIsContextInspectorOpen: (open) => set({ isContextInspectorOpen: open }),
+
+  // Navigation & Sidebars State
+  isLeftSidebarOpen: true,
+  setIsLeftSidebarOpen: (open) => set({ isLeftSidebarOpen: open }),
+  isLeftUtilityOpen: false,
+  setIsLeftUtilityOpen: (open) => set({ isLeftUtilityOpen: open }),
+  activeLeftUtility: 'review',
+  setActiveLeftUtility: (tool) => set({ activeLeftUtility: tool, isLeftUtilityOpen: true }),
+  isRightSidebarOpen: true,
+  setIsRightSidebarOpen: (open) => set({ isRightSidebarOpen: open }),
+  isQuickFileFinderOpen: false,
+  setIsQuickFileFinderOpen: (open) => set({ isQuickFileFinderOpen: open }),
 
   activeProjectName: 'dual-ai-workspace',
   activeProjectPath: 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace',
@@ -345,19 +527,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setCoderStatus: (status) => set({ coderStatus: status }),
   coderIsStreaming: false,
   setCoderIsStreaming: (streaming) => set({ coderIsStreaming: streaming }),
-  coderSessions: [
-    {
-      id: initialCoderSessionId,
-      title: 'Coding Session #1: Auth & Core Tools',
-      panelType: 'coding_agent',
-      createdAt: Date.now() - 3600000,
-      updatedAt: Date.now(),
-      messages: initialCoderMessages,
-      modelUsed: 'claude-3-5-sonnet-20241022',
-      providerUsed: 'anthropic',
-    },
-  ],
-  activeCoderSessionId: initialCoderSessionId,
+  coderSessions: initialCoderSessions,
+  activeCoderSessionId: 'session-coder-1',
   switchCoderSession: (id) => {
     const session = get().coderSessions.find((s) => s.id === id);
     if (session) {
@@ -396,6 +567,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       coderMessages: newSession.messages,
     }));
   },
+  renameCoderSession: (id, newTitle) => {
+    set((state) => ({
+      coderSessions: state.coderSessions.map((s) =>
+        s.id === id ? { ...s, title: newTitle.trim() || s.title, updatedAt: Date.now() } : s
+      ),
+    }));
+  },
   deleteCoderSession: (id) => {
     set((state) => {
       const remaining = state.coderSessions.filter((s) => s.id !== id);
@@ -403,10 +581,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const nextSession = remaining[0];
       return {
         coderSessions: remaining,
-        activeCoderSessionId: nextSession.id,
-        coderMessages: nextSession.messages,
+        activeCoderSessionId: state.activeCoderSessionId === id ? nextSession.id : state.activeCoderSessionId,
+        coderMessages: state.activeCoderSessionId === id ? nextSession.messages : state.coderMessages,
       };
     });
+  },
+  archiveCoderSession: (id) => {
+    set((state) => ({
+      coderSessions: state.coderSessions.map((s) =>
+        s.id === id ? { ...s, isArchived: !s.isArchived, updatedAt: Date.now() } : s
+      ),
+    }));
   },
   coderViewMode: 'chat',
   setCoderViewMode: (mode) => set({ coderViewMode: mode }),
@@ -556,19 +741,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setResearchStatus: (status) => set({ researchStatus: status }),
   researchIsStreaming: false,
   setResearchIsStreaming: (streaming) => set({ researchIsStreaming: streaming }),
-  researchSessions: [
-    {
-      id: initialResearchSessionId,
-      title: 'Research Session #1: Architecture & Security',
-      panelType: 'research_assistant',
-      createdAt: Date.now() - 3600000,
-      updatedAt: Date.now(),
-      messages: initialResearchMessages,
-      modelUsed: 'gpt-4o',
-      providerUsed: 'openai',
-    },
-  ],
-  activeResearchSessionId: initialResearchSessionId,
+  researchSessions: initialResearchSessions,
+  activeResearchSessionId: 'session-res-1',
   switchResearchSession: (id) => {
     const session = get().researchSessions.find((s) => s.id === id);
     if (session) {
@@ -607,6 +781,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       researchMessages: newSession.messages,
     }));
   },
+  renameResearchSession: (id, newTitle) => {
+    set((state) => ({
+      researchSessions: state.researchSessions.map((s) =>
+        s.id === id ? { ...s, title: newTitle.trim() || s.title, updatedAt: Date.now() } : s
+      ),
+    }));
+  },
   deleteResearchSession: (id) => {
     set((state) => {
       const remaining = state.researchSessions.filter((s) => s.id !== id);
@@ -614,10 +795,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const nextSession = remaining[0];
       return {
         researchSessions: remaining,
-        activeResearchSessionId: nextSession.id,
-        researchMessages: nextSession.messages,
+        activeResearchSessionId: state.activeResearchSessionId === id ? nextSession.id : state.activeResearchSessionId,
+        researchMessages: state.activeResearchSessionId === id ? nextSession.messages : state.researchMessages,
       };
     });
+  },
+  archiveResearchSession: (id) => {
+    set((state) => ({
+      researchSessions: state.researchSessions.map((s) =>
+        s.id === id ? { ...s, isArchived: !s.isArchived, updatedAt: Date.now() } : s
+      ),
+    }));
   },
 
   // Shared Project Context State

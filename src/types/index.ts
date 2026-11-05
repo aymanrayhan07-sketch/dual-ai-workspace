@@ -64,6 +64,7 @@ export interface ConversationSession {
   messages: ChatMessage[];
   modelUsed: string;
   providerUsed: AIProvider;
+  isArchived?: boolean;
 }
 
 export interface FileTouched {

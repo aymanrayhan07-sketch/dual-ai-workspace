@@ -6,31 +6,19 @@ import { ResearchWorkspace } from './components/panels/ResearchWorkspace';
 import { SharedContextInspector } from './components/shared-context/SharedContextInspector';
 import { SettingsModal } from './components/settings/SettingsModal';
 import { AuthModal } from './components/auth/AuthModal';
-import { ConversationHistoryDrawer } from './components/chat/ConversationHistoryDrawer';
+import { QuickFileFinderModal } from './components/navigation/QuickFileFinderModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { useWorkspaceStore } from './stores/workspaceStore';
 
 export const App: React.FC = () => {
   const { 
     splitRatio, 
-    coderSessions, 
-    activeCoderSessionId, 
-    switchCoderSession, 
-    createCoderSession, 
-    deleteCoderSession,
-    researchSessions,
-    activeResearchSessionId,
-    switchResearchSession,
-    createResearchSession,
-    deleteResearchSession,
-    isSettingsOpen,
-    setIsSettingsOpen,
-    isContextInspectorOpen,
-    setIsContextInspectorOpen
+    isSettingsOpen, 
+    setIsSettingsOpen, 
+    isContextInspectorOpen, 
+    setIsContextInspectorOpen 
   } = useWorkspaceStore();
 
-  const [isCoderHistoryOpen, setIsCoderHistoryOpen] = useState(false);
-  const [isResearchHistoryOpen, setIsResearchHistoryOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
 
   return (
@@ -53,11 +41,11 @@ export const App: React.FC = () => {
         {/* ============================================================ */}
         <div
           style={{ width: `${splitRatio}%` }}
-          className="h-full flex flex-col overflow-hidden min-w-[340px] border-r border-[#30363d] bg-[#0d1117]"
+          className="h-full flex flex-col overflow-hidden min-w-[360px] border-r border-[#30363d] bg-[#0d1117]"
         >
           <ErrorBoundary fallbackTitle="Coding Agent Workspace Error">
             <CodingAgentWorkspace
-              onToggleHistory={() => setIsCoderHistoryOpen(true)}
+              onOpenSettings={() => setIsSettingsOpen(true)}
             />
           </ErrorBoundary>
         </div>
@@ -72,46 +60,25 @@ export const App: React.FC = () => {
         {/* ============================================================ */}
         <div
           style={{ width: `${100 - splitRatio}%` }}
-          className="h-full flex flex-col overflow-hidden min-w-[340px] bg-[#0d1117]"
+          className="h-full flex flex-col overflow-hidden min-w-[360px] bg-[#0d1117]"
         >
           <ErrorBoundary fallbackTitle="Research Assistant Workspace Error">
             <ResearchWorkspace
-              onToggleHistory={() => setIsResearchHistoryOpen(true)}
+              onOpenAuth={() => setIsAuthOpen(true)}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              onOpenContextInspector={() => setIsContextInspectorOpen(true)}
             />
           </ErrorBoundary>
         </div>
       </div>
 
       {/* ============================================================== */}
-      {/* MODALS & DRAWERS                                               */}
+      {/* GLOBAL MODALS & DIALOGS                                        */}
       {/* ============================================================== */}
       <SharedContextInspector />
       <SettingsModal />
       <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
-
-      {/* Coding Agent History Drawer */}
-      <ConversationHistoryDrawer
-        isOpen={isCoderHistoryOpen}
-        onClose={() => setIsCoderHistoryOpen(false)}
-        panelType="coding_agent"
-        sessions={coderSessions}
-        activeSessionId={activeCoderSessionId}
-        onSelectSession={switchCoderSession}
-        onCreateSession={createCoderSession}
-        onDeleteSession={deleteCoderSession}
-      />
-
-      {/* Research Assistant History Drawer */}
-      <ConversationHistoryDrawer
-        isOpen={isResearchHistoryOpen}
-        onClose={() => setIsResearchHistoryOpen(false)}
-        panelType="research_assistant"
-        sessions={researchSessions}
-        activeSessionId={activeResearchSessionId}
-        onSelectSession={switchResearchSession}
-        onCreateSession={createResearchSession}
-        onDeleteSession={deleteResearchSession}
-      />
+      <QuickFileFinderModal />
     </div>
   );
 };

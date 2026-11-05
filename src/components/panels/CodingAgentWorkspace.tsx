@@ -1,12 +1,8 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { 
-  Code2, 
-  Plus, 
-  History, 
-  Terminal, 
-  FolderTree, 
-  FileCode, 
-  Globe, 
+  Menu, 
+  Search, 
+  PanelRight, 
   Send, 
   Square, 
   Cpu, 
@@ -15,29 +11,42 @@ import {
   Check, 
   CheckCircle2, 
   Sparkles,
-  Layers,
-  ChevronDown,
-  AlertTriangle
+  Paperclip,
+  Folder,
+  AtSign,
+  Play,
+  Globe,
+  FileCode,
+  ExternalLink,
+  ChevronRight,
+  Plus
 } from 'lucide-react';
-import { useWorkspaceStore, CoderViewMode } from '../../stores/workspaceStore';
+import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { LLMClientService } from '../../services/llmClientService';
 import { DualAgentRuntime, PendingToolApproval } from '../../services/dualAgentRuntime';
 import { EnhancedModelSelector } from '../chat/EnhancedModelSelector';
 import { MarkdownMessage } from '../chat/MarkdownMessage';
 import { PermissionGateModal } from '../chat/PermissionGateModal';
+import { CodingAgentSidebar } from '../navigation/CodingAgentSidebar';
+import { CodingAgentUtilityPanel } from '../navigation/CodingAgentUtilityPanel';
 import { CodeEditorView } from '../workspace/CodeEditorView';
 import { ProjectExplorerView } from '../workspace/ProjectExplorerView';
 import { TerminalView } from '../workspace/TerminalView';
 import { AppPreviewView } from '../workspace/AppPreviewView';
 
 interface CodingAgentWorkspaceProps {
-  onToggleHistory: () => void;
+  onOpenSettings: () => void;
 }
 
 export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
-  onToggleHistory,
+  onOpenSettings,
 }) => {
   const {
+    isLeftSidebarOpen,
+    setIsLeftSidebarOpen,
+    isLeftUtilityOpen,
+    setIsLeftUtilityOpen,
+    setIsQuickFileFinderOpen,
     coderProvider,
     setCoderProvider,
     coderModel,
@@ -51,7 +60,8 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
     setCoderStatus,
     coderIsStreaming,
     setCoderIsStreaming,
-    createCoderSession,
+    coderSessions,
+    activeCoderSessionId,
     activeProjectPath,
     updateSharedContext,
     sharedContext,
@@ -63,26 +73,36 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
   } = useWorkspaceStore();
 
   const [pendingApproval, setPendingApproval] = useState<PendingToolApproval | null>(null);
+  const [isAddContextOpen, setIsAddContextOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
+  const activeSession = coderSessions.find(s => s.id === activeCoderSessionId) || coderSessions[0];
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [coderMessages, coderStatus, coderIsStreaming]);
+
+  const handleCopy = (id: string, text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1500);
+  };
 
   const handleSend = async () => {
     if (!coderInput.trim()) return;
 
     const userText = coderInput;
     setCoderInput('');
+    setIsAddContextOpen(false);
 
-    // Ensure we switch to chat mode to view the execution
     if (coderViewMode !== 'chat') {
       setCoderViewMode('chat');
     }
 
-    // 1. Add user message
     addCoderMessage({
       sender: 'user',
       content: userText,
@@ -90,7 +110,6 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
       providerUsed: coderProvider,
     });
 
-    // 2. Record original request in Shared Context
     updateSharedContext({
       userOriginalRequests: [
         ...sharedContext.userOriginalRequests,
@@ -229,282 +248,296 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
     }
   };
 
-  const getStatusBadge = () => {
-    switch (coderStatus) {
-      case 'planning':
-        return <span className="text-[11px] text-amber-400 flex items-center gap-1 font-mono">● Planning...</span>;
-      case 'reading_files':
-        return <span className="text-[11px] text-cyan-400 flex items-center gap-1 font-mono">● Reading files...</span>;
-      case 'writing_code':
-        return <span className="text-[11px] text-blue-400 flex items-center gap-1 font-mono">● Writing code...</span>;
-      case 'executing_command':
-        return <span className="text-[11px] text-purple-400 flex items-center gap-1 font-mono">● Executing command...</span>;
-      default:
-        return <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-mono">● Ready</span>;
-    }
-  };
-
   return (
-    <div className="flex flex-col h-full bg-[#0d1117] text-[#c9d1d9] overflow-hidden select-none font-sans relative">
-      {/* ============================================================== */}
-      {/* 1. PANEL HEADER & WORKSPACE TOOL TABS                          */}
-      {/* ============================================================== */}
-      <div className="h-11 px-3 bg-[#161b22] border-b border-[#30363d] flex items-center justify-between flex-shrink-0 select-none">
-        {/* Panel Title & Status */}
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 rounded bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400">
-            <Code2 className="w-3.5 h-3.5" />
+    <div className="flex h-full w-full bg-[#0d1117] text-[#c9d1d9] overflow-hidden select-none font-sans relative">
+      {/* 1. In-Panel Navigation Sidebar (Collapsible) */}
+      <CodingAgentSidebar onOpenSettings={onOpenSettings} />
+
+      {/* 2. Central Agent Workspace Column */}
+      <div className="flex-1 flex flex-col h-full overflow-hidden relative">
+        {/* Workspace Sub-Header */}
+        <div className="h-11 px-3 bg-[#161b22] border-b border-[#30363d] flex items-center justify-between flex-shrink-0 select-none">
+          {/* Left: Hamburger & Conversation Title */}
+          <div className="flex items-center gap-2 truncate">
+            <button
+              onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}
+              className="p-1 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
+              title="Toggle Navigation Sidebar"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+
+            <span className="font-semibold text-white text-xs truncate max-w-[200px]">
+              {activeSession ? activeSession.title : 'Coding Agent'}
+            </span>
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-white text-xs">Coding Agent</span>
-              {getStatusBadge()}
-            </div>
+
+          {/* Right: Quick Search & Tool Panel Toggle */}
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setIsQuickFileFinderOpen(true)}
+              className="p-1.5 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
+              title="Quick File Finder (Ctrl+P)"
+            >
+              <Search className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => setIsLeftUtilityOpen(!isLeftUtilityOpen)}
+              className={`p-1.5 rounded transition-colors ${
+                isLeftUtilityOpen
+                  ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
+                  : 'hover:bg-[#21262d] text-[#8b949e] hover:text-white'
+              }`}
+              title="Toggle Tool Panel (Review, Files, Terminal, Browser)"
+            >
+              <PanelRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
 
-        {/* View Switcher Tabs: Chat, Files, Editor, Terminal, Preview */}
-        <div className="flex items-center gap-1 bg-[#0d1117] p-0.5 rounded-lg border border-[#30363d]">
-          <button
-            onClick={() => setCoderViewMode('chat')}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs transition-colors ${
-              coderViewMode === 'chat'
-                ? 'bg-[#21262d] text-white font-medium shadow-sm'
-                : 'text-[#8b949e] hover:text-[#c9d1d9]'
-            }`}
-            title="Chat &amp; Autonomous Agent"
-          >
-            <Sparkles className="w-3 h-3" />
-            <span>Chat</span>
-          </button>
-          <button
-            onClick={() => setCoderViewMode('files')}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
-              coderViewMode === 'files'
-                ? 'bg-[#21262d] text-white font-medium shadow-sm'
-                : 'text-[#8b949e] hover:text-[#c9d1d9]'
-            }`}
-            title="Project Explorer"
-          >
-            <FolderTree className="w-3 h-3" />
-            <span>Files</span>
-          </button>
-          <button
-            onClick={() => setCoderViewMode('editor')}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
-              coderViewMode === 'editor'
-                ? 'bg-[#21262d] text-white font-medium shadow-sm'
-                : 'text-[#8b949e] hover:text-[#c9d1d9]'
-            }`}
-            title="Code Editor"
-          >
-            <FileCode className="w-3 h-3" />
-            <span>Editor</span>
-          </button>
-          <button
-            onClick={() => setCoderViewMode('terminal')}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
-              coderViewMode === 'terminal'
-                ? 'bg-[#21262d] text-white font-medium shadow-sm'
-                : 'text-[#8b949e] hover:text-[#c9d1d9]'
-            }`}
-            title="Integrated Terminal"
-          >
-            <Terminal className="w-3 h-3" />
-            <span>Terminal</span>
-          </button>
-          <button
-            onClick={() => setCoderViewMode('preview')}
-            className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition-colors ${
-              coderViewMode === 'preview'
-                ? 'bg-[#21262d] text-white font-medium shadow-sm'
-                : 'text-[#8b949e] hover:text-[#c9d1d9]'
-            }`}
-            title="Live Web Preview"
-          >
-            <Globe className="w-3 h-3" />
-            <span>Preview</span>
-          </button>
+        {/* Model Selector Bar */}
+        <div className="px-3 py-1.5 bg-[#0d1117] border-b border-[#21262d] flex items-center justify-between text-xs flex-shrink-0">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] text-[#8b949e] font-medium">Coding Model:</span>
+            <EnhancedModelSelector
+              currentModelId={coderModel}
+              currentProvider={coderProvider}
+              onSelectModel={(modelId, provider) => {
+                setCoderModel(modelId);
+                setCoderProvider(provider);
+              }}
+              targetPanel="coding_agent"
+            />
+          </div>
+
+          {coderStatus !== 'idle' ? (
+            <span className="text-[10px] text-blue-400 animate-pulse font-mono flex items-center gap-1">
+              <Cpu className="w-3 h-3 animate-spin" /> {coderStatus.replace('_', ' ')}...
+            </span>
+          ) : (
+            <span className="text-[10px] text-emerald-400 font-mono">● Ready</span>
+          )}
         </div>
 
-        {/* Panel Action Controls: New Chat & History */}
-        <div className="flex items-center gap-1">
-          <button
-            onClick={createCoderSession}
-            className="p-1.5 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
-            title="New Coding Session"
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-          <button
-            onClick={onToggleHistory}
-            className="p-1.5 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
-            title="Coding Conversation History"
-          >
-            <History className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+        {/* Workspace Body Area */}
+        <div className="flex-1 overflow-hidden relative">
+          {coderViewMode === 'chat' && (
+            <div className="h-full overflow-y-auto p-4 space-y-4">
+              {/* Structured Summary Header Card */}
+              <div className="bg-[#161b22] border border-[#30363d] rounded-2xl p-4 space-y-3 shadow-md">
+                <div className="text-sm font-semibold text-white">
+                  {activeSession?.title || 'Dual AI Workspace Architecture'}
+                </div>
+                <p className="text-xs text-[#8b949e] leading-relaxed">
+                  {sharedContext.projectObjective}
+                </p>
 
-      {/* ============================================================== */}
-      {/* 2. INDEPENDENT MODEL SELECTOR ROW                              */}
-      {/* ============================================================== */}
-      <div className="px-3 py-1.5 bg-[#0d1117] border-b border-[#21262d] flex items-center justify-between text-xs flex-shrink-0">
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-[#8b949e] font-medium">Coding Model:</span>
-          <EnhancedModelSelector
-            currentModelId={coderModel}
-            currentProvider={coderProvider}
-            onSelectModel={(modelId, provider) => {
-              setCoderModel(modelId);
-              setCoderProvider(provider);
-            }}
-            targetPanel="coding_agent"
-          />
-        </div>
-
-        <span className="text-[10px] text-[#8b949e] font-mono">BYOK Autonomous Agent</span>
-      </div>
-
-      {/* ============================================================== */}
-      {/* 3. MAIN WORKSPACE CONTENT AREA                                  */}
-      {/* ============================================================== */}
-      <div className="flex-1 overflow-hidden relative">
-        {coderViewMode === 'chat' && (
-          <div className="h-full overflow-y-auto p-4 space-y-4">
-            {coderMessages.map((msg) => (
-              <div key={msg.id} className="space-y-2">
-                {msg.sender === 'user' ? (
-                  /* User Message Box */
-                  <div className="bg-[#161b22] border border-[#30363d] rounded-xl p-3 text-xs text-white leading-relaxed font-sans shadow-sm">
-                    {msg.content}
+                {/* Structured Changes Badge matching reference */}
+                <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center gap-2 text-xs font-mono">
+                    <span className="text-[#c9d1d9]">{sharedContext.filesTouched.length} files changed</span>
+                    <span className="text-emerald-400 font-semibold">+2350</span>
+                    <span className="text-rose-400 font-semibold">-241</span>
                   </div>
-                ) : (
-                  /* Assistant Agent Message */
-                  <div className="bg-[#0d1117] border border-[#21262d] rounded-xl p-3 space-y-2.5 text-xs text-[#c9d1d9] leading-relaxed shadow-sm">
-                    <MarkdownMessage content={msg.content} />
 
-                    {/* Tool Calls Execution Badges */}
-                    {msg.toolCalls && msg.toolCalls.length > 0 && (
-                      <div className="space-y-1.5 pt-2 border-t border-[#21262d]">
-                        {msg.toolCalls.map((tc) => (
-                          <div
-                            key={tc.id}
-                            className="bg-[#161b22] border border-[#30363d] rounded-lg p-2 font-mono text-[11px] text-[#8b949e]"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="text-blue-400 font-semibold">{tc.name}</span>
-                              <span className="text-emerald-400 flex items-center gap-1 text-[10px]">
-                                <CheckCircle2 className="w-3 h-3" /> completed
-                              </span>
-                            </div>
-                            <div className="text-[10px] text-[#8b949e] mt-1 break-all">
-                              {JSON.stringify(tc.parameters)}
-                            </div>
-                            {tc.output && (
-                              <div className="mt-1 p-1 bg-[#0d1117] rounded text-emerald-300 text-[10px]">
-                                {tc.output}
+                  <button
+                    onClick={() => {
+                      setCoderViewMode('files');
+                      setIsLeftUtilityOpen(true);
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1 bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] rounded-md text-xs font-medium text-white transition-colors"
+                  >
+                    <span>Review</span>
+                    <ChevronRight className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Messages Stream */}
+              {coderMessages.map((msg) => (
+                <div key={msg.id} className="space-y-2">
+                  {msg.sender === 'user' ? (
+                    <div className="bg-[#161b22] border border-[#30363d] rounded-xl p-3.5 text-xs text-white leading-relaxed font-sans shadow-sm">
+                      {msg.content}
+                    </div>
+                  ) : (
+                    <div className="bg-[#0d1117] border border-[#21262d] rounded-xl p-3.5 space-y-2.5 text-xs text-[#c9d1d9] leading-relaxed shadow-sm">
+                      <MarkdownMessage content={msg.content} />
+
+                      {/* Structured Activity Cards (No Raw XML) */}
+                      {msg.toolCalls && msg.toolCalls.length > 0 && (
+                        <div className="space-y-1.5 pt-2 border-t border-[#21262d]">
+                          {msg.toolCalls.map((tc) => (
+                            <div
+                              key={tc.id}
+                              className="bg-[#161b22] border border-[#30363d] rounded-lg p-2.5 font-mono text-[11px] text-[#8b949e]"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="text-blue-400 font-semibold flex items-center gap-1.5">
+                                  <span>{tc.name === 'write_file' ? 'Creating / Modifying' : tc.name === 'read_file' ? 'Reading' : 'Executing'}</span>
+                                  <span className="text-white font-mono">{tc.parameters.path || tc.parameters.command}</span>
+                                </span>
+                                <span className="text-emerald-400 flex items-center gap-1 text-[10px]">
+                                  <CheckCircle2 className="w-3 h-3" /> completed
+                                </span>
                               </div>
-                            )}
-                          </div>
-                        ))}
+                              {tc.output && (
+                                <div className="mt-1 p-1.5 bg-[#0d1117] rounded text-emerald-300 text-[10px] whitespace-pre-wrap">
+                                  {tc.output}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-2 pt-1 text-[#8b949e]">
+                        <button
+                          onClick={() => handleCopy(msg.id, msg.content)}
+                          className="p-1 hover:text-white transition-colors"
+                          title="Copy message"
+                        >
+                          {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+
+              <div ref={messagesEndRef} />
+            </div>
+          )}
+
+          {coderViewMode === 'files' && <ProjectExplorerView />}
+          {coderViewMode === 'editor' && <CodeEditorView />}
+          {coderViewMode === 'terminal' && <TerminalView />}
+          {coderViewMode === 'preview' && <AppPreviewView />}
+        </div>
+
+        {/* 4. Bottom Input Box with Add Context Popover matching Image 6 */}
+        <div className="p-3 bg-[#161b22] border-t border-[#30363d] flex-shrink-0 relative">
+          {/* Add Context Popover */}
+          {isAddContextOpen && (
+            <>
+              <div className="fixed inset-0 z-30" onClick={() => setIsAddContextOpen(false)} />
+              <div className="absolute bottom-full left-3 mb-2 w-44 bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl py-1 z-40 text-xs text-[#c9d1d9] space-y-0.5 animate-in fade-in duration-100">
+                <div className="px-2.5 py-1 text-[10px] uppercase font-mono text-[#8b949e]">Add Context</div>
+                <button
+                  onClick={() => {
+                    setIsQuickFileFinderOpen(true);
+                    setIsAddContextOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                >
+                  <Paperclip className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Files</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setCoderViewMode('files');
+                    setIsAddContextOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                >
+                  <Folder className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Folder</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setCoderInput(coderInput + ' @workspace ');
+                    setIsAddContextOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                >
+                  <AtSign className="w-3.5 h-3.5 text-purple-400" />
+                  <span>Mentions</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setCoderInput(coderInput + ' /plan ');
+                    setIsAddContextOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                >
+                  <Play className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Actions</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setCoderViewMode('preview');
+                    setIsAddContextOpen(false);
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                >
+                  <Globe className="w-3.5 h-3.5 text-cyan-400" />
+                  <span>Browser</span>
+                </button>
+              </div>
+            </>
+          )}
+
+          <div className="rounded-xl border border-[#30363d] bg-[#0d1117] focus-within:border-blue-500 transition-colors p-2 shadow-lg">
+            <textarea
+              ref={textareaRef}
+              rows={2}
+              value={coderInput}
+              onChange={(e) => setCoderInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSend();
+                }
+              }}
+              placeholder="Ask anything, @ to mention, / for actions"
+              className="w-full bg-transparent text-xs text-white placeholder-[#8b949e] resize-none focus:outline-none font-sans"
+            />
+
+            <div className="flex items-center justify-between pt-1">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsAddContextOpen(!isAddContextOpen)}
+                  className="p-1 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
+                  title="Add Context"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {coderIsStreaming ? (
+                  <button
+                    onClick={() => abortControllerRef.current?.abort()}
+                    className="flex items-center gap-1 px-3 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-medium transition-colors shadow-sm"
+                  >
+                    <Square className="w-3 h-3 fill-current" />
+                    <span>Stop</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleSend}
+                    disabled={!coderInput.trim() || coderStatus !== 'idle'}
+                    className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold transition-all shadow-sm ${
+                      coderInput.trim() && coderStatus === 'idle'
+                        ? 'bg-blue-600 hover:bg-blue-500 text-white cursor-pointer'
+                        : 'bg-[#21262d] text-[#484f58] cursor-default'
+                    }`}
+                  >
+                    <span>Send</span>
+                    <Send className="w-3 h-3" />
+                  </button>
                 )}
               </div>
-            ))}
-
-            {coderStatus !== 'idle' && !coderIsStreaming && (
-              <div className="flex items-center gap-2 p-3 bg-[#161b22] border border-blue-500/40 rounded-xl text-xs font-mono text-blue-300 animate-pulse">
-                <Cpu className="w-4 h-4 animate-spin text-blue-400" />
-                <span>Coding agent processing: {coderStatus.replace('_', ' ')}...</span>
-              </div>
-            )}
-
-            <div ref={messagesEndRef} />
-          </div>
-        )}
-
-        {coderViewMode === 'files' && <ProjectExplorerView />}
-        {coderViewMode === 'editor' && <CodeEditorView />}
-        {coderViewMode === 'terminal' && <TerminalView />}
-        {coderViewMode === 'preview' && <AppPreviewView />}
-      </div>
-
-      {/* ============================================================== */}
-      {/* 4. INDEPENDENT MESSAGE INPUT BOX (ALWAYS AT BOTTOM)            */}
-      {/* ============================================================== */}
-      <div className="p-3 bg-[#161b22] border-t border-[#30363d] flex-shrink-0 relative">
-        <div className="rounded-xl border border-[#30363d] bg-[#0d1117] focus-within:border-blue-500 transition-colors p-2 shadow-lg">
-          <textarea
-            ref={textareaRef}
-            rows={2}
-            value={coderInput}
-            onChange={(e) => setCoderInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSend();
-              }
-            }}
-            placeholder="Ask coding agent to inspect, build, edit, or test files... (@ to reference files, / for actions)"
-            className="w-full bg-transparent text-xs text-white placeholder-[#8b949e] resize-none focus:outline-none font-sans"
-          />
-
-          <div className="flex items-center justify-between pt-1">
-            <div className="flex items-center gap-1.5 text-[11px] text-[#8b949e]">
-              <button
-                onClick={() => setCoderInput(coderInput + ' @workspace ')}
-                className="px-1.5 py-0.5 rounded bg-[#161b22] hover:bg-[#21262d] text-[#c9d1d9] font-mono"
-              >
-                @workspace
-              </button>
-              <button
-                onClick={() => setCoderInput(coderInput + ' @terminal ')}
-                className="px-1.5 py-0.5 rounded bg-[#161b22] hover:bg-[#21262d] text-[#c9d1d9] font-mono"
-              >
-                @terminal
-              </button>
-              <button
-                onClick={() => setCoderInput(coderInput + ' /plan ')}
-                className="px-1.5 py-0.5 rounded bg-[#161b22] hover:bg-[#21262d] text-[#c9d1d9] font-mono"
-              >
-                /plan
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {coderIsStreaming ? (
-                <button
-                  onClick={() => abortControllerRef.current?.abort()}
-                  className="flex items-center gap-1 px-3 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-medium transition-colors shadow-sm"
-                  title="Stop Generation"
-                >
-                  <Square className="w-3 h-3 fill-current" />
-                  <span>Stop</span>
-                </button>
-              ) : (
-                <button
-                  onClick={handleSend}
-                  disabled={!coderInput.trim() || coderStatus !== 'idle'}
-                  className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold transition-all shadow-sm ${
-                    coderInput.trim() && coderStatus === 'idle'
-                      ? 'bg-blue-600 hover:bg-blue-500 text-white cursor-pointer'
-                      : 'bg-[#21262d] text-[#484f58] cursor-default'
-                  }`}
-                  title="Send to Coding Agent"
-                >
-                  <span>Send</span>
-                  <Send className="w-3 h-3" />
-                </button>
-              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Destructive Permission Approval Gate Modal */}
+      {/* 3. In-Panel Right Tool Panel (Collapsible) */}
+      <CodingAgentUtilityPanel />
+
+      {/* Permission Gate Approval Modal */}
       <PermissionGateModal
         pendingApproval={pendingApproval}
         onApprove={() => pendingApproval?.resolve(true)}
