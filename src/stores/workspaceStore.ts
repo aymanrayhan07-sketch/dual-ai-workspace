@@ -266,23 +266,14 @@ const initialResearchMessages: ChatMessage[] = [
    - The auth state listener is properly configured with an unsubscribe cleanup callback.
 
 2. **Identified Areas for Improvement**:
-   - **Rate Limiting**: There is currently no cooldown on repeated failed submit attempts. Adding a 30-second cooldown after 3 consecutive failures will safeguard against brute force.
+   - **Rate Limiting**: There is currently no cooldown on repeated failed submit attempts. Adding a 30-second cooldown after 3 consecutive failures will safeguard against brute force attacks.
    - **Password Strength**: A real-time password strength meter (entropy bar) would guide users to set stronger credentials.
+   - **Form Accessibility**: Ensure ARIA attributes and focus traps are maintained inside modal viewports.
 
-[RECOMMENDATION: Add Auth Rate Limiting & Strength Indicator]
-Update src/components/auth/AuthModal.tsx to add client-side submission throttling (30s cooldown after 3 failed attempts) and real-time password strength meter.
-[/RECOMMENDATION]
-
-You can review this recommendation and click **Review & Send to Coding Agent** below to transfer this task directly to the coding agent.`,
+I can assist in formulating detailed implementation guidelines or drafting test fixtures whenever you are ready.`,
     timestamp: Date.now() - 3300000,
     modelUsed: 'gpt-4o',
     providerUsed: 'openai',
-    recommendationPayload: {
-      id: 'rec-1',
-      title: 'Add Auth Rate Limiting & Strength Indicator',
-      description: 'Update src/components/auth/AuthModal.tsx to add client-side submission throttling (30s cooldown after 3 failed attempts) and real-time password strength meter.',
-      status: 'suggested',
-    },
   },
 ];
 

@@ -5,9 +5,6 @@ import {
   FolderGit2, 
   Settings, 
   RefreshCw, 
-  Minus, 
-  Square, 
-  X, 
   Database,
   CloudCheck,
   CheckCircle2,
@@ -142,30 +139,6 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
         >
           <Settings className="w-4 h-4" />
         </button>
-
-        <div className="h-4 w-px bg-[#30363d] mx-1" />
-
-        {/* Windows Window Controls */}
-        <div className="flex items-center">
-          <button 
-            onClick={() => {}}
-            className="w-7 h-7 flex items-center justify-center hover:bg-[#21262d] text-[#8b949e] hover:text-white transition-colors"
-          >
-            <Minus className="w-3 h-3" />
-          </button>
-          <button 
-            onClick={() => {}}
-            className="w-7 h-7 flex items-center justify-center hover:bg-[#21262d] text-[#8b949e] hover:text-white transition-colors"
-          >
-            <Square className="w-2.5 h-2.5" />
-          </button>
-          <button 
-            onClick={() => {}}
-            className="w-7 h-7 flex items-center justify-center hover:bg-rose-600 text-[#8b949e] hover:text-white transition-colors"
-          >
-            <X className="w-3 h-3" />
-          </button>
-        </div>
       </div>
     </div>
   );
