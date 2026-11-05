@@ -9,6 +9,7 @@ import {
 } from '../types';
 import { DEFAULT_MODELS } from '../constants/models';
 import { ModelRegistryService } from '../services/modelRegistryService';
+import { KeyVaultService } from '../services/keyVaultService';
 
 interface WorkspaceState {
   // Layout State
@@ -449,18 +450,16 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   }),
 
   // BYOK Settings & Models
-  apiKeys: {
-    anthropic: '',
-    openai: '',
-    gemini: '',
-    openrouter: '',
+  apiKeys: KeyVaultService.loadAllKeys(),
+  setApiKey: (provider, key) => {
+    KeyVaultService.saveKey(provider, key);
+    set((state) => ({
+      apiKeys: {
+        ...state.apiKeys,
+        [provider]: key,
+      },
+    }));
   },
-  setApiKey: (provider, key) => set((state) => ({
-    apiKeys: {
-      ...state.apiKeys,
-      [provider]: key,
-    },
-  })),
   models: ModelRegistryService.getInitialModels(),
   setModels: (models) => {
     ModelRegistryService.saveModelsToCache(models);

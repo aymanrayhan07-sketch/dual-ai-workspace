@@ -18,6 +18,7 @@ import { MarkdownMessage } from '../chat/MarkdownMessage';
 import { EnhancedModelSelector } from '../chat/EnhancedModelSelector';
 import { ConversationHistoryDrawer } from '../chat/ConversationHistoryDrawer';
 import { AIProvider } from '../../types';
+import { LLMClientService } from '../../services/llmClientService';
 
 export const ResearchAssistantPanel: React.FC = () => {
   const {
@@ -43,23 +44,24 @@ export const ResearchAssistantPanel: React.FC = () => {
     sharedContext,
     setIsContextInspectorOpen,
     sendRecommendationToCoder,
+    apiKeys,
+    setIsSettingsOpen,
   } = useWorkspaceStore();
 
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const streamAbortRef = useRef<boolean>(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [researchMessages, researchStatus, researchIsStreaming]);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!researchInput.trim()) return;
 
     const userText = researchInput;
     setResearchInput('');
-    streamAbortRef.current = false;
 
     // Add user message
     addResearchMessage({
@@ -69,65 +71,117 @@ export const ResearchAssistantPanel: React.FC = () => {
       providerUsed: researchProvider,
     });
 
-    setResearchStatus('thinking');
+    const apiKey = apiKeys[researchProvider];
 
-    setTimeout(() => {
-      if (streamAbortRef.current) return;
-
-      const isQueryingProgress = /what|progress|build|built|coding agent|coder|status|improve/i.test(userText);
-
-      let fullResponse = '';
-      let recommendationPayload = undefined;
-
-      if (isQueryingProgress) {
-        fullResponse = `I've inspected the live **Shared Project Context** synchronized from the Coding Agent.\n\n### Current Project Overview:\n- **Objective**: ${sharedContext.projectObjective}\n- **Active Tech Stack**: ${sharedContext.techStack.join(', ')}\n- **Files Touched**: ${sharedContext.filesTouched.length} files tracked.\n- **Features Completed**: ${sharedContext.featuresImplemented.length} features implemented.\n- **Agent State**: \`${sharedContext.currentExecutionStatus}\`\n\n### Technical Recommendation:\nThe coding agent's modular split between presentation and execution engine is solid. To ensure resilient process handling during long build commands on Windows, we recommend buffering terminal output streams.`;
-
-        recommendationPayload = {
-          id: `rec-${Date.now()}`,
-          title: 'Implement Process Tree Killer & ANSI Stream Decoder',
-          description: 'Ensure orphaned child processes on Windows are terminated cleanly using tree-kill during build aborts.',
-          status: 'suggested' as const,
-        };
-      } else {
-        fullResponse = `Here is my technical assessment regarding: **${userText}**\n\n1. **Architecture Decoupling**: Keep UI event loops cleanly separated from heavy file I/O operations.\n2. **Shared Context Integrity**: Preserve structured updates so that both panels maintain complete context continuity regardless of model switching.\n3. **Safety Boundaries**: Retain user confirmation gates before any file deletion or terminal execution.\n\n\`\`\`typescript\n// Architectural Pattern\ninterface ContextUpdateEvent {\n  source: 'coding_agent' | 'user';\n  timestamp: number;\n  delta: Partial<SharedProjectContext>;\n}\n\`\`\``;
-      }
-
-      // Add assistant message and stream chunks
+    if (!apiKey || !apiKey.trim()) {
       addResearchMessage({
         sender: 'assistant',
-        content: '',
+        content: `### 🔑 API Key Required for ${researchProvider.toUpperCase()}\n\nYou haven't configured an API key for **${researchProvider.toUpperCase()}** yet.\n\nDual AI Workspace communicates directly with your provider accounts. Click **Settings** to add your key for \`${researchModel}\`.\n\n*Tip: You can use Claude on the left and GPT on the right by providing keys for both.*`,
         modelUsed: researchModel,
         providerUsed: researchProvider,
-        isStreaming: true,
-        recommendationPayload,
       });
+      return;
+    }
 
-      setResearchIsStreaming(true);
+    setResearchStatus('thinking');
+    abortControllerRef.current = new AbortController();
 
-      let currentLength = 0;
-      const interval = setInterval(() => {
-        if (streamAbortRef.current) {
-          clearInterval(interval);
+    // Prepare system prompt with injected Shared Project Context
+    const systemPrompt = `You are the AI Research Assistant in Dual AI Workspace.
+Your role: Advise on architecture, examine code quality, suggest improvements, and analyze what the Coding Agent has built.
+You have real-time access to the shared project context.
+
+<shared_project_context>
+Project Objective: ${sharedContext.projectObjective}
+Tech Stack: ${sharedContext.techStack.join(', ')}
+Root Path: ${sharedContext.rootPath}
+Current Coding Agent Status: ${sharedContext.currentExecutionStatus}
+Last Coding Action: ${sharedContext.lastActionSummary}
+Files Touched (${sharedContext.filesTouched.length}):
+${sharedContext.filesTouched.map((f) => `- ${f.path} (${f.changeType})`).join('\n')}
+Features Implemented (${sharedContext.featuresImplemented.length}):
+${sharedContext.featuresImplemented.map((feat) => `- ${feat}`).join('\n')}
+Features Pending:
+${sharedContext.featuresPending.map((feat) => `- ${feat}`).join('\n')}
+</shared_project_context>
+
+When advising:
+- If recommending a specific improvement to be executed by the coding agent, end your response with an actionable recommendation formatted as:
+[RECOMMENDATION: <Title>]
+<Specific description of what to do>
+[/RECOMMENDATION]`;
+
+    // History
+    const historyMessages = researchMessages.slice(-6).map((m) => ({
+      role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
+      content: m.content,
+    }));
+    historyMessages.push({ role: 'user', content: userText });
+
+    // Add placeholder assistant message
+    addResearchMessage({
+      sender: 'assistant',
+      content: '',
+      modelUsed: researchModel,
+      providerUsed: researchProvider,
+      isStreaming: true,
+    });
+
+    setResearchIsStreaming(true);
+
+    let accumulatedText = '';
+
+    try {
+      await LLMClientService.streamCompletion({
+        provider: researchProvider,
+        model: researchModel,
+        apiKey: apiKey.trim(),
+        systemPrompt,
+        messages: historyMessages,
+        signal: abortControllerRef.current.signal,
+        onChunk: (chunk) => {
+          accumulatedText += chunk;
+          updateLastResearchMessage(accumulatedText, true);
+        },
+        onComplete: (fullText) => {
+          // Parse potential recommendation block
+          let recommendationPayload = undefined;
+          const recMatch = fullText.match(/\[RECOMMENDATION:\s*(.*?)\]([\s\S]*?)\[\/RECOMMENDATION\]/);
+          if (recMatch) {
+            const title = recMatch[1].trim();
+            const desc = recMatch[2].trim();
+            recommendationPayload = {
+              id: `rec-${Date.now()}`,
+              title,
+              description: desc,
+              status: 'suggested' as const,
+            };
+          }
+
+          updateLastResearchMessage(fullText, false);
           setResearchIsStreaming(false);
           setResearchStatus('idle');
-          return;
-        }
-
-        currentLength += 9;
-        if (currentLength >= fullResponse.length) {
-          clearInterval(interval);
-          updateLastResearchMessage(fullResponse, false);
+        },
+        onError: (err) => {
+          if (err.name === 'AbortError') {
+            updateLastResearchMessage(accumulatedText + '\n\n*(Research consultation stopped)*', false);
+          } else {
+            updateLastResearchMessage(`\n\n❌ **API Error (${researchProvider})**: ${err.message}`, false);
+          }
           setResearchIsStreaming(false);
           setResearchStatus('idle');
-        } else {
-          updateLastResearchMessage(fullResponse.slice(0, currentLength), true);
-        }
-      }, 30);
-    }, 600);
+        },
+      });
+    } catch {
+      setResearchIsStreaming(false);
+      setResearchStatus('idle');
+    }
   };
 
   const handleStopStream = () => {
-    streamAbortRef.current = true;
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
     setResearchIsStreaming(false);
     setResearchStatus('idle');
   };

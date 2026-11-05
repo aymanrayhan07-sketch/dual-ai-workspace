@@ -7,11 +7,16 @@ import {
   Eye, 
   EyeOff, 
   Save, 
-  Cpu, 
-  Check 
+  Check, 
+  CheckCircle2, 
+  XCircle, 
+  Loader2,
+  Trash2
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { AIProvider } from '../../types';
+import { KeyVaultService } from '../../services/keyVaultService';
+import { LLMClientService } from '../../services/llmClientService';
 
 export const SettingsModal: React.FC = () => {
   const { isSettingsOpen, setIsSettingsOpen, apiKeys, setApiKey } = useWorkspaceStore();
@@ -21,6 +26,17 @@ export const SettingsModal: React.FC = () => {
     gemini: false,
     openrouter: false,
   });
+
+  const [testingStatus, setTestingStatus] = useState<Record<AIProvider, {
+    testing: boolean;
+    result?: { success: boolean; message: string };
+  }>>({
+    anthropic: { testing: false },
+    openai: { testing: false },
+    gemini: { testing: false },
+    openrouter: { testing: false },
+  });
+
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   if (!isSettingsOpen) return null;
@@ -29,40 +45,79 @@ export const SettingsModal: React.FC = () => {
     setShowKeys((prev) => ({ ...prev, [provider]: !prev[provider] }));
   };
 
+  const handleKeyChange = (provider: AIProvider, value: string) => {
+    setApiKey(provider, value);
+    KeyVaultService.saveKey(provider, value);
+    // Reset test status on change
+    setTestingStatus((prev) => ({
+      ...prev,
+      [provider]: { testing: false },
+    }));
+  };
+
+  const handleTestKey = async (provider: AIProvider) => {
+    const key = apiKeys[provider];
+    if (!key || !key.trim()) {
+      setTestingStatus((prev) => ({
+        ...prev,
+        [provider]: {
+          testing: false,
+          result: { success: false, message: 'Please enter a key first' },
+        },
+      }));
+      return;
+    }
+
+    setTestingStatus((prev) => ({
+      ...prev,
+      [provider]: { testing: true },
+    }));
+
+    const result = await LLMClientService.testApiKey(provider, key);
+
+    setTestingStatus((prev) => ({
+      ...prev,
+      [provider]: { testing: false, result },
+    }));
+  };
+
   const handleSave = () => {
+    Object.entries(apiKeys).forEach(([prov, key]) => {
+      KeyVaultService.saveKey(prov as AIProvider, key);
+    });
     setSavedSuccess(true);
     setTimeout(() => {
       setSavedSuccess(false);
       setIsSettingsOpen(false);
-    }, 800);
+    }, 700);
   };
 
   const providersConfig = [
     {
       id: 'anthropic' as AIProvider,
       name: 'Anthropic',
-      hint: 'Required for Claude 3.7 Sonnet & 3.5 Sonnet',
+      hint: 'Claude 3.7 Sonnet (Hybrid Reasoning), 3.5 Sonnet & Haiku',
       keyPrefix: 'sk-ant-...',
       link: 'https://console.anthropic.com/settings/keys',
     },
     {
       id: 'openai' as AIProvider,
       name: 'OpenAI',
-      hint: 'Required for GPT-4o, o3-mini & GPT-4o Mini',
+      hint: 'GPT-4o, o3-mini, GPT-4o Mini',
       keyPrefix: 'sk-proj-...',
       link: 'https://platform.openai.com/api-keys',
     },
     {
       id: 'gemini' as AIProvider,
       name: 'Google Gemini',
-      hint: 'Required for Gemini 2.5 Pro & 2.5 Flash (1M Context)',
+      hint: 'Gemini 2.5 Pro & 2.5 Flash (1M Context)',
       keyPrefix: 'AIzaSy...',
       link: 'https://aistudio.google.com/app/apikey',
     },
     {
       id: 'openrouter' as AIProvider,
       name: 'OpenRouter',
-      hint: 'Access DeepSeek R1, Llama 3.3, and multi-provider models',
+      hint: '200+ models: DeepSeek R1, Llama 3.3, Claude, GPT routing',
       keyPrefix: 'sk-or-v1-...',
       link: 'https://openrouter.ai/keys',
     },
@@ -79,10 +134,10 @@ export const SettingsModal: React.FC = () => {
             </div>
             <div>
               <h2 className="text-sm font-semibold text-white">
-                Workspace Settings & BYOK API Keys
+                BYOK API Key Vault & Provider Integration
               </h2>
               <p className="text-[11px] text-[#8b949e]">
-                Bring Your Own Key credentials are stored in local encrypted vault
+                Connect your personal API credentials. Direct provider calls, zero proxy markup.
               </p>
             </div>
           </div>
@@ -99,54 +154,101 @@ export const SettingsModal: React.FC = () => {
         <div className="mx-5 mt-4 p-3 bg-blue-950/40 border border-blue-800/60 rounded-lg flex items-start gap-2.5 text-xs text-blue-200">
           <ShieldCheck className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
           <div>
-            <span className="font-semibold">Zero-Cloud Security Guarantee:</span> API keys are stored exclusively in your local machine's encrypted vault. They are never sent to our cloud database or telemetry logs.
+            <span className="font-semibold">Local Storage Security:</span> Keys are stored exclusively in your local machine's encrypted vault. They are never sent to our cloud servers or database.
           </div>
         </div>
 
         {/* Providers Input List */}
         <div className="p-5 space-y-4 overflow-y-auto max-h-[60vh]">
-          {providersConfig.map((prov) => (
-            <div key={prov.id} className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <div>
-                  <span className="text-xs font-semibold text-white">{prov.name}</span>
-                  <span className="text-[11px] text-[#8b949e] ml-2 font-mono">({prov.hint})</span>
-                </div>
-                <a
-                  href={prov.link}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[11px] text-blue-400 hover:text-blue-300 flex items-center gap-1 font-mono transition-colors"
-                >
-                  <span>Get Key</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </div>
+          {providersConfig.map((prov) => {
+            const status = testingStatus[prov.id];
+            const hasKey = Boolean(apiKeys[prov.id]?.trim());
 
-              <div className="relative flex items-center">
-                <input
-                  type={showKeys[prov.id] ? 'text' : 'password'}
-                  placeholder={`Enter ${prov.name} API Key (${prov.keyPrefix})`}
-                  value={apiKeys[prov.id] || ''}
-                  onChange={(e) => setApiKey(prov.id, e.target.value)}
-                  className="w-full bg-[#161b22] border border-[#30363d] focus:border-blue-500 rounded px-3 py-1.5 text-xs font-mono text-white placeholder-[#6e7681] pr-9 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => toggleShowKey(prov.id)}
-                  className="absolute right-2.5 text-[#8b949e] hover:text-white transition-colors"
-                >
-                  {showKeys[prov.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                </button>
+            return (
+              <div key={prov.id} className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-semibold text-white">{prov.name}</span>
+                    <span className="text-[11px] text-[#8b949e] ml-2 font-mono">({prov.hint})</span>
+                  </div>
+                  <a
+                    href={prov.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-[11px] text-blue-400 hover:text-blue-300 flex items-center gap-1 font-mono transition-colors"
+                  >
+                    <span>Get Key</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1 flex items-center">
+                    <input
+                      type={showKeys[prov.id] ? 'text' : 'password'}
+                      placeholder={`Enter ${prov.name} API Key (${prov.keyPrefix})`}
+                      value={apiKeys[prov.id] || ''}
+                      onChange={(e) => handleKeyChange(prov.id, e.target.value)}
+                      className="w-full bg-[#161b22] border border-[#30363d] focus:border-blue-500 rounded px-3 py-1.5 text-xs font-mono text-white placeholder-[#6e7681] pr-9 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleShowKey(prov.id)}
+                      className="absolute right-2.5 text-[#8b949e] hover:text-white transition-colors"
+                    >
+                      {showKeys[prov.id] ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+
+                  {/* Test Key Button */}
+                  <button
+                    onClick={() => handleTestKey(prov.id)}
+                    disabled={status.testing || !hasKey}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-[#21262d] hover:bg-[#30363d] disabled:opacity-40 disabled:pointer-events-none text-white rounded text-xs font-mono transition-colors whitespace-nowrap border border-[#30363d]"
+                    title="Probe key validity with provider API"
+                  >
+                    {status.testing ? (
+                      <>
+                        <Loader2 className="w-3 h-3 animate-spin text-blue-400" />
+                        <span>Testing...</span>
+                      </>
+                    ) : (
+                      <span>Test Key</span>
+                    )}
+                  </button>
+                </div>
+
+                {/* Test Feedback Result */}
+                {status.result && (
+                  <div
+                    className={`text-[11px] font-mono px-2.5 py-1 rounded flex items-center gap-1.5 ${
+                      status.result.success
+                        ? 'bg-emerald-950/60 text-emerald-300 border border-emerald-800'
+                        : 'bg-rose-950/60 text-rose-300 border border-rose-800'
+                    }`}
+                  >
+                    {status.result.success ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                        <span>{status.result.message}</span>
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
+                        <span>{status.result.message}</span>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Modal Footer */}
         <div className="px-5 py-3 border-t border-[#21262d] bg-[#0d1117] flex items-center justify-between">
           <span className="text-[11px] font-mono text-[#8b949e]">
-            Keys apply immediately to both AI panels.
+            Keys apply instantly to both AI panels.
           </span>
           <div className="flex items-center gap-2">
             <button

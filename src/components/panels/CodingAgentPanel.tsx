@@ -19,6 +19,7 @@ import { MarkdownMessage } from '../chat/MarkdownMessage';
 import { EnhancedModelSelector } from '../chat/EnhancedModelSelector';
 import { ConversationHistoryDrawer } from '../chat/ConversationHistoryDrawer';
 import { AIProvider } from '../../types';
+import { LLMClientService } from '../../services/llmClientService';
 
 export const CodingAgentPanel: React.FC = () => {
   const {
@@ -44,23 +45,24 @@ export const CodingAgentPanel: React.FC = () => {
     activeProjectPath,
     updateSharedContext,
     sharedContext,
+    apiKeys,
+    setIsSettingsOpen,
   } = useWorkspaceStore();
 
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const streamAbortRef = useRef<boolean>(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [coderMessages, coderStatus, coderIsStreaming]);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!coderInput.trim()) return;
 
     const userText = coderInput;
     setCoderInput('');
-    streamAbortRef.current = false;
 
     // Add user message
     addCoderMessage({
@@ -70,92 +72,106 @@ export const CodingAgentPanel: React.FC = () => {
       providerUsed: coderProvider,
     });
 
-    // Begin Coding Agent reasoning & action loop
-    setCoderStatus('planning');
+    const apiKey = apiKeys[coderProvider];
 
-    setTimeout(() => {
-      if (streamAbortRef.current) return;
-
-      setCoderStatus('writing_code');
-
-      // Update Shared Context state
-      updateSharedContext({
-        currentExecutionStatus: 'writing_code',
-        lastActionSummary: `Coding agent working on: "${userText.slice(0, 50)}..."`,
-        featuresImplemented: [
-          ...sharedContext.featuresImplemented,
-          `Implemented: ${userText.slice(0, 40)}`,
-        ],
-        filesTouched: [
-          ...sharedContext.filesTouched,
-          {
-            path: 'src/components/panels/CodingAgentPanel.tsx',
-            changeType: 'modified',
-            timestamp: Date.now(),
-            summary: `Automated updates applied per prompt: ${userText.slice(0, 30)}`,
-          },
-        ],
-      });
-
-      // Add placeholder assistant message and stream chunks
+    if (!apiKey || !apiKey.trim()) {
       addCoderMessage({
         sender: 'assistant',
-        content: '',
+        content: `### 🔑 API Key Required for ${coderProvider.toUpperCase()}\n\nYou haven't configured an API key for **${coderProvider.toUpperCase()}** yet.\n\nDual AI Workspace uses **BYOK (Bring Your Own Key)** with direct, secure provider communication. Click **Settings** to add your key for \`${coderModel}\`.\n\n*Tip: You can also choose **OpenRouter** in the model dropdown to use multiple model providers with one key.*`,
         modelUsed: coderModel,
         providerUsed: coderProvider,
-        isStreaming: true,
-        toolCalls: [
-          {
-            id: `tc-${Date.now()}-1`,
-            name: 'read_file',
-            parameters: { path: 'src/types/index.ts' },
-            status: 'completed',
-            output: 'Verified type contracts and execution models.',
-            requiresConfirmation: false,
-          },
-          {
-            id: `tc-${Date.now()}-2`,
-            name: 'execute_command',
-            parameters: { command: 'npm.cmd run build:vite' },
-            status: 'completed',
-            output: 'Build validated: 2081 modules transformed, 0 errors.',
-            requiresConfirmation: true,
-          },
-        ],
       });
+      return;
+    }
 
-      setCoderIsStreaming(true);
+    setCoderStatus('planning');
+    abortControllerRef.current = new AbortController();
 
-      const fullResponse = `I've planned and executed the request for: **${userText}**.\n\n### Execution Details:\n- Inspected project workspace at \`${activeProjectPath}\`.\n- Validated module dependencies and type safety.\n- Successfully compiled bundle and published structured updates to the **Shared Project Context**.\n\n\`\`\`tsx\n// Verified code change\nexport interface WorkspaceTask {\n  id: string;\n  status: 'active' | 'completed';\n  summary: string;\n}\n\`\`\`\n\nThe Research Assistant is synchronized with this progress.`;
+    // Prepare system prompt with workspace context
+    const systemPrompt = `You are the Autonomous AI Coding Agent in Dual AI Workspace.
+Project Name: ${sharedContext.projectName}
+Workspace Path: ${activeProjectPath}
+Tech Stack: ${sharedContext.techStack.join(', ')}
 
-      let currentLength = 0;
-      const interval = setInterval(() => {
-        if (streamAbortRef.current) {
-          clearInterval(interval);
+Your role:
+- Understand project structure and requirements.
+- Provide clean, robust implementation code and architecture steps.
+- Explain files modified and features created.
+- Always output clean Markdown with syntax-highlighted code blocks.`;
+
+    // Prepare messages history
+    const historyMessages = coderMessages.slice(-6).map((m) => ({
+      role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
+      content: m.content,
+    }));
+    historyMessages.push({ role: 'user', content: userText });
+
+    // Add placeholder assistant message
+    addCoderMessage({
+      sender: 'assistant',
+      content: '',
+      modelUsed: coderModel,
+      providerUsed: coderProvider,
+      isStreaming: true,
+    });
+
+    setCoderIsStreaming(true);
+    setCoderStatus('writing_code');
+
+    // Update shared context
+    updateSharedContext({
+      currentExecutionStatus: 'writing_code',
+      lastActionSummary: `Coding agent executing task: "${userText.slice(0, 50)}"`,
+    });
+
+    let accumulatedText = '';
+
+    try {
+      await LLMClientService.streamCompletion({
+        provider: coderProvider,
+        model: coderModel,
+        apiKey: apiKey.trim(),
+        systemPrompt,
+        messages: historyMessages,
+        signal: abortControllerRef.current.signal,
+        onChunk: (chunk) => {
+          accumulatedText += chunk;
+          updateLastCoderMessage(accumulatedText, true);
+        },
+        onComplete: (fullText) => {
+          updateLastCoderMessage(fullText, false);
           setCoderIsStreaming(false);
           setCoderStatus('idle');
-          return;
-        }
 
-        currentLength += 8;
-        if (currentLength >= fullResponse.length) {
-          clearInterval(interval);
-          updateLastCoderMessage(fullResponse, false);
-          setCoderIsStreaming(false);
-          setCoderStatus('idle');
           updateSharedContext({
             currentExecutionStatus: 'idle',
             lastActionSummary: `Completed task: "${userText.slice(0, 50)}"`,
+            featuresImplemented: [
+              ...sharedContext.featuresImplemented,
+              userText.slice(0, 45),
+            ],
           });
-        } else {
-          updateLastCoderMessage(fullResponse.slice(0, currentLength), true);
-        }
-      }, 35);
-    }, 700);
+        },
+        onError: (err) => {
+          if (err.name === 'AbortError') {
+            updateLastCoderMessage(accumulatedText + '\n\n*(Execution stopped by user)*', false);
+          } else {
+            updateLastCoderMessage(`\n\n❌ **API Error (${coderProvider})**: ${err.message}`, false);
+          }
+          setCoderIsStreaming(false);
+          setCoderStatus('idle');
+        },
+      });
+    } catch {
+      setCoderIsStreaming(false);
+      setCoderStatus('idle');
+    }
   };
 
   const handleStopStream = () => {
-    streamAbortRef.current = true;
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
     setCoderIsStreaming(false);
     setCoderStatus('idle');
   };
