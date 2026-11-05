@@ -49,7 +49,7 @@ export const CodingAgentUtilityPanel: React.FC = () => {
   ];
 
   return (
-    <div className="w-64 bg-[#090b0e] border-l border-[#21262d] flex flex-col h-full flex-shrink-0 select-none text-xs font-sans text-[#c9d1d9] z-20 animate-in slide-in-from-right-2 duration-150">
+    <div className="w-60 bg-[#090b0e] border-l border-[#21262d] flex flex-col h-full flex-shrink-0 select-none text-xs font-sans text-[#c9d1d9] z-20 animate-in slide-in-from-right-2 duration-150">
       {/* 1. Search / URL Input Bar */}
       <div className="p-3 border-b border-[#21262d] space-y-2">
         <div className="flex items-center justify-between">

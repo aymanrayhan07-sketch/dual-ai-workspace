@@ -254,13 +254,18 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
       <CodingAgentSidebar onOpenSettings={onOpenSettings} />
 
       {/* 2. Central Agent Workspace Column */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden relative">
+      <div className="flex-1 flex flex-col h-full min-w-[280px] overflow-hidden relative">
         {/* Workspace Sub-Header */}
         <div className="h-11 px-3 bg-[#161b22] border-b border-[#30363d] flex items-center justify-between flex-shrink-0 select-none">
           {/* Left: Hamburger & Conversation Title */}
           <div className="flex items-center gap-2 truncate">
             <button
-              onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}
+              onClick={() => {
+                if (!isLeftSidebarOpen) {
+                  setIsLeftUtilityOpen(false); // Close tools panel to prevent cramped layout
+                }
+                setIsLeftSidebarOpen(!isLeftSidebarOpen);
+              }}
               className="p-1 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
               title="Toggle Navigation Sidebar"
             >
@@ -283,7 +288,12 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
             </button>
 
             <button
-              onClick={() => setIsLeftUtilityOpen(!isLeftUtilityOpen)}
+              onClick={() => {
+                if (!isLeftUtilityOpen) {
+                  setIsLeftSidebarOpen(false); // Close navigation sidebar to prevent cramped layout
+                }
+                setIsLeftUtilityOpen(!isLeftUtilityOpen);
+              }}
               className={`p-1.5 rounded transition-colors ${
                 isLeftUtilityOpen
                   ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
@@ -371,19 +381,24 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                           {msg.toolCalls.map((tc) => (
                             <div
                               key={tc.id}
-                              className="bg-[#161b22] border border-[#30363d] rounded-lg p-2.5 font-mono text-[11px] text-[#8b949e]"
+                              className="bg-[#161b22] border border-[#30363d] rounded-xl p-2.5 font-mono text-[11px] text-[#8b949e] overflow-hidden w-full shadow-sm"
                             >
-                              <div className="flex items-center justify-between">
-                                <span className="text-blue-400 font-semibold flex items-center gap-1.5">
-                                  <span>{tc.name === 'write_file' ? 'Creating / Modifying' : tc.name === 'read_file' ? 'Reading' : 'Executing'}</span>
-                                  <span className="text-white font-mono">{tc.parameters.path || tc.parameters.command}</span>
-                                </span>
-                                <span className="text-emerald-400 flex items-center gap-1 text-[10px]">
-                                  <CheckCircle2 className="w-3 h-3" /> completed
+                              <div className="flex items-center justify-between gap-2 min-w-0">
+                                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                  <span className="px-2 py-0.5 rounded bg-blue-950/80 border border-blue-800 text-[10px] font-mono font-medium text-blue-400 flex-shrink-0 whitespace-nowrap">
+                                    {tc.name === 'write_file' ? 'Write File' : tc.name === 'read_file' ? 'Read File' : 'Execute'}
+                                  </span>
+                                  <span className="text-white font-mono text-xs truncate min-w-0" title={tc.parameters.path || tc.parameters.command}>
+                                    {tc.parameters.path || tc.parameters.command}
+                                  </span>
+                                </div>
+                                <span className="text-emerald-400 flex items-center gap-1 text-[10px] flex-shrink-0 whitespace-nowrap bg-emerald-950/40 border border-emerald-900/60 px-2 py-0.5 rounded-full">
+                                  <CheckCircle2 className="w-3 h-3 flex-shrink-0 text-emerald-400" />
+                                  <span>completed</span>
                                 </span>
                               </div>
                               {tc.output && (
-                                <div className="mt-1 p-1.5 bg-[#0d1117] rounded text-emerald-300 text-[10px] whitespace-pre-wrap">
+                                <div className="mt-1.5 p-2 bg-[#0d1117] border border-[#21262d] rounded text-emerald-300 text-[10px] whitespace-pre-wrap break-all max-h-36 overflow-y-auto">
                                   {tc.output}
                                 </div>
                               )}

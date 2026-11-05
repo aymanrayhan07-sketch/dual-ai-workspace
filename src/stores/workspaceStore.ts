@@ -442,13 +442,23 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setIsContextInspectorOpen: (open) => set({ isContextInspectorOpen: open }),
 
   // Navigation & Sidebars State
-  isLeftSidebarOpen: true,
-  setIsLeftSidebarOpen: (open) => set({ isLeftSidebarOpen: open }),
+  isLeftSidebarOpen: false,
+  setIsLeftSidebarOpen: (open) => set({ 
+    isLeftSidebarOpen: open,
+    ...(open ? { isLeftUtilityOpen: false } : {})
+  }),
   isLeftUtilityOpen: false,
-  setIsLeftUtilityOpen: (open) => set({ isLeftUtilityOpen: open }),
+  setIsLeftUtilityOpen: (open) => set({ 
+    isLeftUtilityOpen: open,
+    ...(open ? { isLeftSidebarOpen: false } : {})
+  }),
   activeLeftUtility: 'review',
-  setActiveLeftUtility: (tool) => set({ activeLeftUtility: tool, isLeftUtilityOpen: true }),
-  isRightSidebarOpen: true,
+  setActiveLeftUtility: (tool) => set({ 
+    activeLeftUtility: tool, 
+    isLeftUtilityOpen: true,
+    isLeftSidebarOpen: false 
+  }),
+  isRightSidebarOpen: false,
   setIsRightSidebarOpen: (open) => set({ isRightSidebarOpen: open }),
   isQuickFileFinderOpen: false,
   setIsQuickFileFinderOpen: (open) => set({ isQuickFileFinderOpen: open }),

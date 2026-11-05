@@ -114,7 +114,7 @@ export const EnhancedModelSelector: React.FC<EnhancedModelSelectorProps> = ({
             onClick={() => setIsOpen(false)}
           />
 
-          <div className="absolute right-0 top-9 z-50 w-96 bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl overflow-hidden flex flex-col text-xs animate-in fade-in zoom-in-95 duration-100">
+          <div className="absolute left-0 top-9 z-50 w-80 sm:w-96 max-w-[calc(100vw-3rem)] bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl overflow-hidden flex flex-col text-xs animate-in fade-in zoom-in-95 duration-100">
             {/* Header with Search and Dynamic Refresh */}
             <div className="p-3 border-b border-[#21262d] bg-[#0d1117] space-y-2.5">
               <div className="flex items-center justify-between">
