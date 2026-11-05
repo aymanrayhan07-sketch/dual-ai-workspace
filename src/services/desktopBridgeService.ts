@@ -1,0 +1,161 @@
+/**
+ * DesktopBridgeService
+ * Normalizes communication between the React app and native desktop capabilities.
+ * Uses window.desktopBridge when running inside Electron.
+ */
+
+export interface FileEntry {
+  name: string;
+  path: string;
+  isDirectory: boolean;
+  children?: FileEntry[];
+}
+
+export interface TerminalResult {
+  success: boolean;
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+}
+
+export class DesktopBridgeService {
+  static isElectron(): boolean {
+    return typeof window !== 'undefined' && Boolean((window as any).desktopBridge);
+  }
+
+  static async openDirectory(): Promise<string | null> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.openDirectory();
+    }
+    return prompt('Enter project path (Web Preview mode):', 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace');
+  }
+
+  static async exists(targetPath: string): Promise<boolean> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.exists(targetPath);
+    }
+    return true;
+  }
+
+  static async readFile(filePath: string): Promise<{ success: boolean; content?: string; error?: string }> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.readFile(filePath);
+    }
+    const mem = localStorage.getItem(`virtual_fs_${filePath}`);
+    if (mem !== null) return { success: true, content: mem };
+    return { success: false, error: 'File not found in web preview memory' };
+  }
+
+  static async writeFile(filePath: string, content: string): Promise<{ success: boolean; error?: string }> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.writeFile(filePath, content);
+    }
+    localStorage.setItem(`virtual_fs_${filePath}`, content);
+    return { success: true };
+  }
+
+  static async replaceInFile(filePath: string, search: string, replace: string): Promise<{ success: boolean; error?: string }> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.replaceInFile(filePath, search, replace);
+    }
+    const mem = localStorage.getItem(`virtual_fs_${filePath}`);
+    if (!mem || !mem.includes(search)) return { success: false, error: 'Target string not found' };
+    localStorage.setItem(`virtual_fs_${filePath}`, mem.replace(search, replace));
+    return { success: true };
+  }
+
+  static async deleteFile(filePath: string): Promise<{ success: boolean; error?: string }> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.deleteFile(filePath);
+    }
+    localStorage.removeItem(`virtual_fs_${filePath}`);
+    return { success: true };
+  }
+
+  static async listDirectory(dirPath: string, maxDepth: number = 2): Promise<{ success: boolean; tree?: FileEntry[]; error?: string }> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.listDirectory(dirPath, maxDepth);
+    }
+    return {
+      success: true,
+      tree: [
+        { name: 'package.json', path: 'package.json', isDirectory: false },
+        { name: 'src', path: 'src', isDirectory: true, children: [] },
+      ],
+    };
+  }
+
+  static async executeTerminal(
+    command: string,
+    cwd: string,
+    onStdout?: (text: string) => void,
+    onStderr?: (text: string) => void
+  ): Promise<TerminalResult> {
+    const executionId = `exec-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+
+    if (this.isElectron()) {
+      const bridge = (window as any).desktopBridge;
+      const cleanStdout = onStdout ? bridge.onTerminalStdout(executionId, onStdout) : null;
+      const cleanStderr = onStderr ? bridge.onTerminalStderr(executionId, onStderr) : null;
+
+      try {
+        const result: TerminalResult = await bridge.executeTerminal(executionId, command, cwd);
+        cleanStdout?.();
+        cleanStderr?.();
+        return result;
+      } catch (err: any) {
+        cleanStdout?.();
+        cleanStderr?.();
+        return {
+          success: false,
+          exitCode: 1,
+          stdout: '',
+          stderr: err.message,
+        };
+      }
+    }
+
+    // Web simulation
+    onStdout?.(`[Simulated Shell: ${command}]\nCompleted successfully in Web Preview mode.\n`);
+    return {
+      success: true,
+      exitCode: 0,
+      stdout: `Simulated execution of: ${command}`,
+      stderr: '',
+    };
+  }
+
+  /**
+   * Identifies if an action is potentially destructive and requires user confirmation
+   */
+  static isDestructiveOperation(toolName: string, parameters: Record<string, any>): {
+    isDestructive: boolean;
+    reason?: string;
+  } {
+    if (toolName === 'delete_file') {
+      return {
+        isDestructive: true,
+        reason: `Permit permanent deletion of file: "${parameters.path}"`,
+      };
+    }
+
+    if (toolName === 'execute_command') {
+      const cmd = (parameters.command || '').toLowerCase().trim();
+      const dangerousPatterns = [
+        'rm -rf', 'rm -r', 'del /f', 'del /s', 'format ', 'drop database', 'git reset --hard',
+        'git clean -fd', 'npm publish', 'curl -o', 'wget ', 'chmod 777', 'shutdown'
+      ];
+
+      for (const pattern of dangerousPatterns) {
+        if (cmd.includes(pattern)) {
+          return {
+            isDestructive: true,
+            reason: `Permit execution of potentially sensitive or destructive command: "${parameters.command}"`,
+          };
+        }
+      }
+    }
+
+    return { isDestructive: false };
+  }
+}

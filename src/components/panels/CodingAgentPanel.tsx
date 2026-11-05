@@ -12,14 +12,18 @@ import {
   Plus, 
   Cpu,
   Layers,
-  Sparkles
+  Sparkles,
+  ShieldAlert,
+  Play
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { MarkdownMessage } from '../chat/MarkdownMessage';
 import { EnhancedModelSelector } from '../chat/EnhancedModelSelector';
 import { ConversationHistoryDrawer } from '../chat/ConversationHistoryDrawer';
-import { AIProvider } from '../../types';
+import { PermissionGateModal } from '../chat/PermissionGateModal';
+import { AIProvider, ToolCallItem } from '../../types';
 import { LLMClientService } from '../../services/llmClientService';
+import { DualAgentRuntime, PendingToolApproval } from '../../services/dualAgentRuntime';
 
 export const CodingAgentPanel: React.FC = () => {
   const {
@@ -50,13 +54,15 @@ export const CodingAgentPanel: React.FC = () => {
   } = useWorkspaceStore();
 
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [pendingApproval, setPendingApproval] = useState<PendingToolApproval | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [coderMessages, coderStatus, coderIsStreaming]);
+  }, [coderMessages, coderStatus, coderIsStreaming, pendingApproval]);
 
   const handleSend = async () => {
     if (!coderInput.trim()) return;
@@ -77,7 +83,7 @@ export const CodingAgentPanel: React.FC = () => {
     if (!apiKey || !apiKey.trim()) {
       addCoderMessage({
         sender: 'assistant',
-        content: `### 🔑 API Key Required for ${coderProvider.toUpperCase()}\n\nYou haven't configured an API key for **${coderProvider.toUpperCase()}** yet.\n\nDual AI Workspace uses **BYOK (Bring Your Own Key)** with direct, secure provider communication. Click **Settings** to add your key for \`${coderModel}\`.\n\n*Tip: You can also choose **OpenRouter** in the model dropdown to use multiple model providers with one key.*`,
+        content: `### 🔑 API Key Required for ${coderProvider.toUpperCase()}\n\nYou haven't configured an API key for **${coderProvider.toUpperCase()}** yet.\n\nDual AI Workspace communicates directly with your provider account with zero proxy markup. Click **Settings** to add your key for \`${coderModel}\`.\n\n*Tip: You can use Claude 3.7 on the left and GPT-4o on the right by providing keys for both.*`,
         modelUsed: coderModel,
         providerUsed: coderProvider,
       });
@@ -87,44 +93,40 @@ export const CodingAgentPanel: React.FC = () => {
     setCoderStatus('planning');
     abortControllerRef.current = new AbortController();
 
-    // Prepare system prompt with workspace context
-    const systemPrompt = `You are the Autonomous AI Coding Agent in Dual AI Workspace.
-Project Name: ${sharedContext.projectName}
-Workspace Path: ${activeProjectPath}
-Tech Stack: ${sharedContext.techStack.join(', ')}
+    // Prepare system prompt with Cline-compatible tool specifications
+    const systemPrompt = DualAgentRuntime.getAgentSystemPrompt({
+      projectName: sharedContext.projectName,
+      rootPath: activeProjectPath,
+      techStack: sharedContext.techStack,
+    });
 
-Your role:
-- Understand project structure and requirements.
-- Provide clean, robust implementation code and architecture steps.
-- Explain files modified and features created.
-- Always output clean Markdown with syntax-highlighted code blocks.`;
-
-    // Prepare messages history
+    // History
     const historyMessages = coderMessages.slice(-6).map((m) => ({
       role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
       content: m.content,
     }));
     historyMessages.push({ role: 'user', content: userText });
 
-    // Add placeholder assistant message
+    // Add initial assistant streaming placeholder
     addCoderMessage({
       sender: 'assistant',
       content: '',
       modelUsed: coderModel,
       providerUsed: coderProvider,
       isStreaming: true,
+      toolCalls: [],
     });
 
     setCoderIsStreaming(true);
     setCoderStatus('writing_code');
 
-    // Update shared context
     updateSharedContext({
       currentExecutionStatus: 'writing_code',
       lastActionSummary: `Coding agent executing task: "${userText.slice(0, 50)}"`,
     });
 
     let accumulatedText = '';
+    const executedTools: ToolCallItem[] = [];
 
     try {
       await LLMClientService.streamCompletion({
@@ -138,7 +140,61 @@ Your role:
           accumulatedText += chunk;
           updateLastCoderMessage(accumulatedText, true);
         },
-        onComplete: (fullText) => {
+        onComplete: async (fullText) => {
+          // Parse potential tool calls from completed output
+          const parsedTools = DualAgentRuntime.parseToolCalls(fullText);
+
+          if (parsedTools.length > 0) {
+            setCoderStatus('executing_command');
+
+            for (const tool of parsedTools) {
+              const toolItem: ToolCallItem = {
+                id: `tc-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
+                name: tool.name as any,
+                parameters: tool.parameters,
+                status: 'running',
+                requiresConfirmation: false,
+              };
+              executedTools.push(toolItem);
+
+              // Execute tool with permission gate
+              const toolResult = await DualAgentRuntime.executeTool(
+                tool,
+                activeProjectPath,
+                async (approval) => {
+                  return new Promise<boolean>((resolve) => {
+                    setPendingApproval({
+                      ...approval,
+                      resolve: (approved) => {
+                        setPendingApproval(null);
+                        resolve(approved);
+                      },
+                    });
+                  });
+                }
+              );
+
+              toolItem.status = toolResult.success ? 'completed' : 'failed';
+              toolItem.output = toolResult.output;
+              toolItem.error = toolResult.error;
+
+              // Update shared context with file / terminal outputs
+              if (tool.name === 'write_file' || tool.name === 'replace_in_file') {
+                updateSharedContext({
+                  filesTouched: [
+                    ...sharedContext.filesTouched,
+                    {
+                      path: tool.parameters.path,
+                      changeType: tool.name === 'write_file' ? 'created' : 'modified',
+                      timestamp: Date.now(),
+                      summary: `Autonomous agent updated ${tool.parameters.path}`,
+                    },
+                  ],
+                });
+              }
+            }
+          }
+
           updateLastCoderMessage(fullText, false);
           setCoderIsStreaming(false);
           setCoderStatus('idle');
@@ -209,7 +265,7 @@ Your role:
                 Coding Agent
               </h2>
               <span className="text-[10px] px-1 py-0.2 rounded bg-blue-950 text-blue-300 font-mono border border-blue-800">
-                RUNTIME
+                CLINE-COMPATIBLE RUNTIME
               </span>
             </div>
             <div className="flex items-center gap-1 text-[10px] text-[#8b949e] font-mono">
@@ -290,25 +346,42 @@ Your role:
                 <div className="mt-3 space-y-2 border-t border-[#30363d] pt-2">
                   <div className="text-[10px] font-mono uppercase text-[#8b949e] flex items-center gap-1">
                     <Terminal className="w-3 h-3 text-blue-400" />
-                    <span>Tools Executed</span>
+                    <span>Real Desktop Tools Executed</span>
                   </div>
                   {msg.toolCalls.map((tc) => (
                     <div
                       key={tc.id}
-                      className="bg-[#0d1117] border border-[#30363d] rounded p-2 font-mono text-[11px]"
+                      className="bg-[#0d1117] border border-[#30363d] rounded p-2.5 font-mono text-[11px] space-y-1"
                     >
                       <div className="flex items-center justify-between text-[#8b949e]">
-                        <span className="text-blue-300 font-semibold">{tc.name}</span>
-                        <span className="flex items-center gap-1 text-emerald-400 text-[10px]">
-                          <CheckCircle2 className="w-3 h-3" /> completed
+                        <span className="text-blue-300 font-semibold uppercase text-[10px]">
+                          {tc.name}
+                        </span>
+                        <span className={`flex items-center gap-1 text-[10px] ${
+                          tc.status === 'completed' ? 'text-emerald-400' : 'text-rose-400'
+                        }`}>
+                          {tc.status === 'completed' ? (
+                            <>
+                              <CheckCircle2 className="w-3 h-3" /> success
+                            </>
+                          ) : (
+                            <>
+                              <AlertTriangle className="w-3 h-3" /> failed
+                            </>
+                          )}
                         </span>
                       </div>
-                      <div className="text-[#8b949e] text-[10px] mt-1 break-all">
+                      <div className="text-[#8b949e] text-[10px] break-all bg-[#161b22] p-1 rounded border border-[#30363d]/40">
                         {JSON.stringify(tc.parameters)}
                       </div>
                       {tc.output && (
-                        <div className="mt-1.5 p-1 bg-[#161b22] border border-[#30363d]/60 rounded text-emerald-300 text-[10px]">
+                        <div className="p-1.5 bg-[#161b22] border border-[#30363d]/60 rounded text-emerald-300 text-[10px] max-h-32 overflow-y-auto whitespace-pre-wrap">
                           {tc.output}
+                        </div>
+                      )}
+                      {tc.error && (
+                        <div className="p-1.5 bg-rose-950/40 border border-rose-800/60 rounded text-rose-300 text-[10px] max-h-32 overflow-y-auto whitespace-pre-wrap">
+                          {tc.error}
                         </div>
                       )}
                     </div>
@@ -339,18 +412,18 @@ Your role:
             value={coderInput}
             onChange={(e) => setCoderInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Instruct the Coding Agent (e.g., 'Refactor components' or 'Build and test')..."
+            placeholder="Instruct the Coding Agent to inspect files, edit code, or run build commands..."
             className="w-full bg-transparent p-2.5 text-xs text-[#e6edf3] placeholder-[#6e7681] resize-none focus:outline-none font-sans"
           />
 
           <div className="px-2.5 py-1.5 border-t border-[#21262d] flex items-center justify-between text-xs">
             <div className="flex items-center gap-2 text-[#8b949e] text-[11px] font-mono">
-              <span className="flex items-center gap-1">
-                <FileCode className="w-3 h-3 text-blue-400" /> Filesystem
+              <span className="flex items-center gap-1 text-blue-400">
+                <FileCode className="w-3 h-3" /> Real Filesystem
               </span>
               <span>•</span>
-              <span className="flex items-center gap-1">
-                <Terminal className="w-3 h-3 text-amber-400" /> Terminal
+              <span className="flex items-center gap-1 text-amber-400">
+                <Terminal className="w-3 h-3" /> Real Terminal
               </span>
             </div>
 
@@ -388,6 +461,13 @@ Your role:
         onSelectSession={switchCoderSession}
         onCreateSession={createCoderSession}
         onDeleteSession={deleteCoderSession}
+      />
+
+      {/* Permission Gate Modal for Destructive Operations */}
+      <PermissionGateModal
+        pendingApproval={pendingApproval}
+        onApprove={() => pendingApproval?.resolve(true)}
+        onReject={() => pendingApproval?.resolve(false)}
       />
     </div>
   );

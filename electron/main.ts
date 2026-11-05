@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
+import { spawn } from 'child_process';
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -20,7 +21,6 @@ function createWindow() {
     },
   });
 
-  // Load Vite dev server if running, or production build index.html
   const isDev = !app.isPackaged && process.env.NODE_ENV !== 'production';
 
   if (isDev) {
@@ -30,7 +30,6 @@ function createWindow() {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }
 
-  // Open external links in default browser
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http:') || url.startsWith('https:')) {
       shell.openExternal(url);
@@ -43,7 +42,6 @@ function createWindow() {
   });
 }
 
-// App lifecycle
 app.whenReady().then(() => {
   createWindow();
 
@@ -58,25 +56,196 @@ app.on('window-all-closed', () => {
   }
 });
 
-// IPC handlers for desktop capabilities (Phase 1 bridge)
+// ==========================================
+// DESKTOP IPC SERVICES (REAL PROJECT ACCESS)
+// ==========================================
+
+// 1. Folder Selection Dialog
 ipcMain.handle('dialog:openDirectory', async () => {
   if (!mainWindow) return null;
   const result = await dialog.showOpenDialog(mainWindow, {
-    properties: ['openDirectory'],
+    properties: ['openDirectory', 'createDirectory'],
   });
   if (result.canceled || result.filePaths.length === 0) return null;
   return result.filePaths[0];
 });
 
-ipcMain.handle('fs:readDirectory', async (_, dirPath: string) => {
+// 2. File Exists Check
+ipcMain.handle('fs:exists', async (_, targetPath: string) => {
   try {
-    const files = await fs.promises.readdir(dirPath, { withFileTypes: true });
-    return files.map((f) => ({
-      name: f.name,
-      isDirectory: f.isDirectory(),
-      path: path.join(dirPath, f.name),
-    }));
-  } catch (err: any) {
-    return { error: err.message };
+    await fs.promises.access(targetPath);
+    return true;
+  } catch {
+    return false;
   }
+});
+
+// 3. Read File
+ipcMain.handle('fs:readFile', async (_, filePath: string) => {
+  try {
+    const content = await fs.promises.readFile(filePath, 'utf-8');
+    return { success: true, content };
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+});
+
+// 4. Write File (with auto mkdir)
+ipcMain.handle('fs:writeFile', async (_, filePath: string, content: string) => {
+  try {
+    const parentDir = path.dirname(filePath);
+    await fs.promises.mkdir(parentDir, { recursive: true });
+    await fs.promises.writeFile(filePath, content, 'utf-8');
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+});
+
+// 5. Replace In File (Search & Replace Diff)
+ipcMain.handle('fs:replaceInFile', async (_, filePath: string, search: string, replace: string) => {
+  try {
+    const content = await fs.promises.readFile(filePath, 'utf-8');
+    if (!content.includes(search)) {
+      return { success: false, error: 'Target string not found in file' };
+    }
+    const updated = content.replace(search, replace);
+    await fs.promises.writeFile(filePath, updated, 'utf-8');
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+});
+
+// 6. Delete File
+ipcMain.handle('fs:deleteFile', async (_, filePath: string) => {
+  try {
+    await fs.promises.unlink(filePath);
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+});
+
+// 7. List Directory (Recursive with depth limit, ignores node_modules & .git)
+ipcMain.handle('fs:listDirectory', async (_, dirPath: string, maxDepth: number = 2) => {
+  try {
+    async function scan(currentDir: string, currentDepth: number): Promise<any[]> {
+      if (currentDepth > maxDepth) return [];
+      const entries = await fs.promises.readdir(currentDir, { withFileTypes: true });
+      const results: any[] = [];
+
+      for (const entry of entries) {
+        if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === 'dist' || entry.name === 'release') {
+          continue;
+        }
+
+        const fullPath = path.join(currentDir, entry.name);
+        const relPath = path.relative(dirPath, fullPath);
+
+        if (entry.isDirectory()) {
+          const children = await scan(fullPath, currentDepth + 1);
+          results.push({
+            name: entry.name,
+            path: relPath,
+            isDirectory: true,
+            children,
+          });
+        } else {
+          results.push({
+            name: entry.name,
+            path: relPath,
+            isDirectory: false,
+          });
+        }
+      }
+      return results;
+    }
+
+    const tree = await scan(dirPath, 1);
+    return { success: true, tree };
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
+});
+
+// 8. Execute Terminal Command with Output Streaming
+const activeProcesses = new Map<string, any>();
+
+ipcMain.handle('terminal:execute', async (event, executionId: string, command: string, cwd: string) => {
+  return new Promise((resolve) => {
+    try {
+      const isWin = process.platform === 'win32';
+      const shellCmd = isWin ? 'powershell.exe' : '/bin/sh';
+      const shellArgs = isWin ? ['-NoProfile', '-NonInteractive', '-Command', command] : ['-c', command];
+
+      const child = spawn(shellCmd, shellArgs, {
+        cwd,
+        windowsHide: true,
+        env: { ...process.env, CI: 'true', FORCE_COLOR: '1' },
+      });
+
+      activeProcesses.set(executionId, child);
+
+      let stdout = '';
+      let stderr = '';
+
+      child.stdout?.on('data', (data) => {
+        const text = data.toString();
+        stdout += text;
+        event.sender.send(`terminal:stdout:${executionId}`, text);
+      });
+
+      child.stderr?.on('data', (data) => {
+        const text = data.toString();
+        stderr += text;
+        event.sender.send(`terminal:stderr:${executionId}`, text);
+      });
+
+      child.on('close', (code) => {
+        activeProcesses.delete(executionId);
+        resolve({
+          success: code === 0,
+          exitCode: code ?? 0,
+          stdout,
+          stderr,
+        });
+      });
+
+      child.on('error', (err) => {
+        activeProcesses.delete(executionId);
+        resolve({
+          success: false,
+          exitCode: 1,
+          stdout,
+          stderr: err.message,
+        });
+      });
+    } catch (err: any) {
+      resolve({
+        success: false,
+        exitCode: 1,
+        stdout: '',
+        stderr: err.message,
+      });
+    }
+  });
+});
+
+ipcMain.handle('terminal:kill', async (_, executionId: string) => {
+  const child = activeProcesses.get(executionId);
+  if (child) {
+    try {
+      if (process.platform === 'win32') {
+        spawn('taskkill', ['/pid', child.pid.toString(), '/f', '/t']);
+      } else {
+        child.kill('SIGTERM');
+      }
+      activeProcesses.delete(executionId);
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err.message };
+    }
+  }
+  return { success: false, error: 'Process not found' };
 });
