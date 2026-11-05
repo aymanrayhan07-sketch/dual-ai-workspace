@@ -6,6 +6,7 @@ import { CodingAgentPanel } from './components/panels/CodingAgentPanel';
 import { ResearchAssistantPanel } from './components/panels/ResearchAssistantPanel';
 import { SharedContextInspector } from './components/shared-context/SharedContextInspector';
 import { SettingsModal } from './components/settings/SettingsModal';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { useWorkspaceStore } from './stores/workspaceStore';
 
 export const App: React.FC = () => {
@@ -14,7 +15,9 @@ export const App: React.FC = () => {
   return (
     <div className="h-screen w-screen flex flex-col bg-[#0b0e14] text-[#e6edf3] overflow-hidden select-none">
       {/* 1. Global Header */}
-      <WorkspaceHeader />
+      <ErrorBoundary fallbackTitle="Workspace Header Error">
+        <WorkspaceHeader />
+      </ErrorBoundary>
 
       {/* 2. Dual Side-by-Side Split Workspace */}
       <main className="flex-1 flex flex-row overflow-hidden relative">
@@ -23,7 +26,9 @@ export const App: React.FC = () => {
           style={{ width: `${splitRatio}%` }}
           className="h-full flex flex-col overflow-hidden min-w-[320px]"
         >
-          <CodingAgentPanel />
+          <ErrorBoundary fallbackTitle="Coding Agent Panel Error">
+            <CodingAgentPanel />
+          </ErrorBoundary>
         </div>
 
         {/* DRAGGABLE RESIZER */}
@@ -34,12 +39,16 @@ export const App: React.FC = () => {
           style={{ width: `${100 - splitRatio}%` }}
           className="h-full flex flex-col overflow-hidden min-w-[320px]"
         >
-          <ResearchAssistantPanel />
+          <ErrorBoundary fallbackTitle="Research Assistant Panel Error">
+            <ResearchAssistantPanel />
+          </ErrorBoundary>
         </div>
       </main>
 
       {/* 3. Global Status Bar */}
-      <WorkspaceStatusBar />
+      <ErrorBoundary fallbackTitle="Status Bar Error">
+        <WorkspaceStatusBar />
+      </ErrorBoundary>
 
       {/* 4. Modals */}
       <SharedContextInspector />

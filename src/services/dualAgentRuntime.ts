@@ -1,4 +1,5 @@
 import { DesktopBridgeService } from './desktopBridgeService';
+import { SecurityBoundaryService } from './securityBoundaryService';
 import { ToolCallItem } from '../types';
 
 export interface PendingToolApproval {
@@ -159,6 +160,29 @@ RULES & WORKFLOW:
     requestApproval: (tool: PendingToolApproval) => Promise<boolean>
   ): Promise<{ success: boolean; output: string; error?: string }> {
     const { name, parameters } = tool;
+
+    // Security verification: Block path traversal and critical hazards
+    if (parameters.path) {
+      const pathCheck = SecurityBoundaryService.validatePathInsideProject(parameters.path, rootPath);
+      if (!pathCheck.isValid) {
+        return {
+          success: false,
+          output: '',
+          error: pathCheck.error || 'Path boundary violation',
+        };
+      }
+    }
+
+    if (name === 'execute_command') {
+      const hazardCheck = SecurityBoundaryService.scanCommandHazard(parameters.command || '');
+      if (hazardCheck.isHazard) {
+        return {
+          success: false,
+          output: '',
+          error: `Execution blocked by Security Sandbox: ${hazardCheck.reason}`,
+        };
+      }
+    }
 
     // Check destructive permission requirement
     const check = DesktopBridgeService.isDestructiveOperation(name, parameters);
