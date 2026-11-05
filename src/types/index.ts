@@ -85,6 +85,12 @@ export interface SharedProjectContext {
   rootPath: string;
   projectObjective: string;
   techStack: string[];
+  userOriginalRequests: {
+    id: string;
+    request: string;
+    timestamp: number;
+    status: 'fulfilled' | 'partially_fulfilled' | 'pending';
+  }[];
   requirements: ProjectRequirement[];
   filesTouched: FileTouched[];
   featuresImplemented: string[];

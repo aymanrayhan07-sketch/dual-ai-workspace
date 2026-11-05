@@ -78,6 +78,19 @@ export const CodingAgentPanel: React.FC = () => {
       providerUsed: coderProvider,
     });
 
+    // Record into Shared Context Distinction Engine
+    updateSharedContext({
+      userOriginalRequests: [
+        ...sharedContext.userOriginalRequests,
+        {
+          id: `req-${Date.now()}`,
+          request: userText,
+          timestamp: Date.now(),
+          status: 'pending',
+        },
+      ],
+    });
+
     const apiKey = apiKeys[coderProvider];
 
     if (!apiKey || !apiKey.trim()) {

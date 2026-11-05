@@ -87,6 +87,14 @@ const initialContext: SharedProjectContext = {
   rootPath: 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace',
   projectObjective: 'Develop standalone dual AI desktop workspace with coding agent and research assistant',
   techStack: ['React', 'TypeScript', 'Tailwind CSS', 'Electron', 'Zustand', 'Vite', 'PrismJS'],
+  userOriginalRequests: [
+    {
+      id: 'req-orig-1',
+      request: 'Build a standalone desktop application combining Coding Agent and Research Assistant with Shared Context',
+      timestamp: Date.now() - 7200000,
+      status: 'partially_fulfilled',
+    },
+  ],
   requirements: [
     { id: 'req-1', description: 'Dual panel split-screen desktop UI', status: 'completed' },
     { id: 'req-2', description: 'Independent input boxes and model selectors', status: 'completed' },

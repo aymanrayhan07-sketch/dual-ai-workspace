@@ -17,8 +17,10 @@ import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { MarkdownMessage } from '../chat/MarkdownMessage';
 import { EnhancedModelSelector } from '../chat/EnhancedModelSelector';
 import { ConversationHistoryDrawer } from '../chat/ConversationHistoryDrawer';
+import { RecommendationModal } from '../chat/RecommendationModal';
 import { AIProvider } from '../../types';
 import { LLMClientService } from '../../services/llmClientService';
+import { SharedContextManager } from '../../services/sharedContextManager';
 
 export const ResearchAssistantPanel: React.FC = () => {
   const {
@@ -44,11 +46,18 @@ export const ResearchAssistantPanel: React.FC = () => {
     sharedContext,
     setIsContextInspectorOpen,
     sendRecommendationToCoder,
+    setCoderInput,
     apiKeys,
     setIsSettingsOpen,
   } = useWorkspaceStore();
 
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [recModalData, setRecModalData] = useState<{
+    id: string;
+    title: string;
+    description: string;
+  } | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -86,29 +95,23 @@ export const ResearchAssistantPanel: React.FC = () => {
     setResearchStatus('thinking');
     abortControllerRef.current = new AbortController();
 
-    // Prepare system prompt with injected Shared Project Context
+    // Prepare system prompt with structured project context from SharedContextManager
+    const contextBlock = SharedContextManager.generatePromptContextForResearch(sharedContext);
     const systemPrompt = `You are the AI Research Assistant in Dual AI Workspace.
 Your role: Advise on architecture, examine code quality, suggest improvements, and analyze what the Coding Agent has built.
 You have real-time access to the shared project context.
 
-<shared_project_context>
-Project Objective: ${sharedContext.projectObjective}
-Tech Stack: ${sharedContext.techStack.join(', ')}
-Root Path: ${sharedContext.rootPath}
-Current Coding Agent Status: ${sharedContext.currentExecutionStatus}
-Last Coding Action: ${sharedContext.lastActionSummary}
-Files Touched (${sharedContext.filesTouched.length}):
-${sharedContext.filesTouched.map((f) => `- ${f.path} (${f.changeType})`).join('\n')}
-Features Implemented (${sharedContext.featuresImplemented.length}):
-${sharedContext.featuresImplemented.map((feat) => `- ${feat}`).join('\n')}
-Features Pending:
-${sharedContext.featuresPending.map((feat) => `- ${feat}`).join('\n')}
-</shared_project_context>
+${contextBlock}
 
-When advising:
-- If recommending a specific improvement to be executed by the coding agent, end your response with an actionable recommendation formatted as:
-[RECOMMENDATION: <Title>]
-<Specific description of what to do>
+CRITICAL INSTRUCTIONS:
+- You must distinguish between:
+  1. What the user originally requested
+  2. What the coding agent actually implemented
+  3. What remains incomplete / pending
+  4. What research recommendations were previously suggested
+- If proposing an actionable code modification or improvement for the coding agent to implement, conclude your response with a recommendation block:
+[RECOMMENDATION: <Clear Short Title>]
+<Detailed implementation specification for the coding agent>
 [/RECOMMENDATION]`;
 
     // History
@@ -323,11 +326,15 @@ When advising:
                   <div className="pt-1 flex items-center justify-end">
                     <button
                       onClick={() => {
-                        sendRecommendationToCoder(msg.recommendationPayload!.id);
+                        setRecModalData({
+                          id: msg.recommendationPayload!.id,
+                          title: msg.recommendationPayload!.title,
+                          description: msg.recommendationPayload!.description,
+                        });
                       }}
                       className="flex items-center gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white px-3 py-1 rounded text-xs font-medium transition-all shadow-sm group"
                     >
-                      <span>Approve & Send to Coding Agent</span>
+                      <span>Review & Send to Coding Agent</span>
                       <ArrowRight className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
                     </button>
                   </div>
@@ -401,6 +408,18 @@ When advising:
         onSelectSession={switchResearchSession}
         onCreateSession={createResearchSession}
         onDeleteSession={deleteResearchSession}
+      />
+      {/* Recommendation Approval Modal */}
+      <RecommendationModal
+        isOpen={Boolean(recModalData)}
+        onClose={() => setRecModalData(null)}
+        recommendation={recModalData}
+        onConfirmSend={(customPrompt) => {
+          if (recModalData) {
+            sendRecommendationToCoder(recModalData.id);
+            setCoderInput(customPrompt);
+          }
+        }}
       />
     </div>
   );

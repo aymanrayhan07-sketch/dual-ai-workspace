@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   X, 
   Layers, 
@@ -9,125 +9,281 @@ import {
   Lightbulb, 
   GitCommit, 
   Cpu, 
-  Share2 
+  Share2,
+  Copy,
+  Check,
+  ListTodo,
+  Sparkles
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
+import { SharedContextManager } from '../../services/sharedContextManager';
 
 export const SharedContextInspector: React.FC = () => {
   const { isContextInspectorOpen, setIsContextInspectorOpen, sharedContext, sendRecommendationToCoder } = useWorkspaceStore();
+  const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState<'overview' | 'distinction' | 'files' | 'recommendations'>('overview');
 
   if (!isContextInspectorOpen) return null;
 
+  const handleCopyMarkdown = () => {
+    const md = SharedContextManager.exportContextAsMarkdown(sharedContext);
+    navigator.clipboard.writeText(md);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 select-none">
       <div className="bg-[#161b22] border border-[#30363d] rounded-xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         {/* Modal Header */}
         <div className="px-5 py-3.5 border-b border-[#21262d] flex items-center justify-between bg-[#0d1117]">
           <div className="flex items-center gap-2.5">
-            <div className="w-7 h-7 rounded-lg bg-indigo-950 border border-indigo-700/60 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-indigo-950 border border-indigo-700/60 flex items-center justify-center">
               <Share2 className="w-4 h-4 text-indigo-400" />
             </div>
             <div>
               <h2 className="text-sm font-semibold text-white flex items-center gap-2">
-                Shared Project Context Inspector
+                Shared Project Context Manager
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
-                  REAL-TIME SYNCHRONIZED
+                  BIDIRECTIONAL NEXUS
                 </span>
               </h2>
               <p className="text-[11px] text-[#8b949e]">
-                Normalized state shared between Coding Agent and Research Assistant
+                Connects Coding Agent (Left) and Research Assistant (Right) without full chat bloat
               </p>
             </div>
           </div>
 
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleCopyMarkdown}
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-[#21262d] hover:bg-[#30363d] text-[#c9d1d9] hover:text-white rounded border border-[#30363d] transition-colors"
+              title="Copy complete context report as Markdown"
+            >
+              {copied ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="text-emerald-300 text-[11px]">Copied!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span className="text-[11px]">Copy Markdown</span>
+                </>
+              )}
+            </button>
+
+            <button
+              onClick={() => setIsContextInspectorOpen(false)}
+              className="p-1 rounded text-[#8b949e] hover:text-white hover:bg-[#21262d] transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="flex items-center gap-1 px-5 py-2 border-b border-[#21262d] bg-[#161b22] text-xs font-mono">
           <button
-            onClick={() => setIsContextInspectorOpen(false)}
-            className="p-1 rounded text-[#8b949e] hover:text-white hover:bg-[#21262d] transition-colors"
+            onClick={() => setActiveTab('overview')}
+            className={`px-3 py-1 rounded transition-colors ${
+              activeTab === 'overview' ? 'bg-indigo-600 text-white font-medium' : 'text-[#8b949e] hover:text-white'
+            }`}
           >
-            <X className="w-5 h-5" />
+            Overview & Status
+          </button>
+          <button
+            onClick={() => setActiveTab('distinction')}
+            className={`px-3 py-1 rounded transition-colors ${
+              activeTab === 'distinction' ? 'bg-indigo-600 text-white font-medium' : 'text-[#8b949e] hover:text-white'
+            }`}
+          >
+            Distinction Matrix (4 States)
+          </button>
+          <button
+            onClick={() => setActiveTab('files')}
+            className={`px-3 py-1 rounded transition-colors ${
+              activeTab === 'files' ? 'bg-indigo-600 text-white font-medium' : 'text-[#8b949e] hover:text-white'
+            }`}
+          >
+            Files Touched ({sharedContext.filesTouched.length})
+          </button>
+          <button
+            onClick={() => setActiveTab('recommendations')}
+            className={`px-3 py-1 rounded transition-colors ${
+              activeTab === 'recommendations' ? 'bg-indigo-600 text-white font-medium' : 'text-[#8b949e] hover:text-white'
+            }`}
+          >
+            Recommendations ({sharedContext.recommendationsFromResearch.length})
           </button>
         </div>
 
         {/* Content Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
-          {/* Top Row: Objective & Tech Stack */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="md:col-span-2 bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5">
-              <span className="text-[11px] font-mono uppercase text-[#8b949e] block mb-1">
-                Project Objective
-              </span>
-              <p className="text-xs text-[#e6edf3] font-medium leading-relaxed">
-                {sharedContext.projectObjective}
-              </p>
-              <div className="mt-2 text-[11px] font-mono text-[#8b949e]">
-                Root: <span className="text-blue-400">{sharedContext.rootPath}</span>
-              </div>
-            </div>
-
-            <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5">
-              <span className="text-[11px] font-mono uppercase text-[#8b949e] block mb-1.5">
-                Tech Stack
-              </span>
-              <div className="flex flex-wrap gap-1.5">
-                {sharedContext.techStack.map((tech) => (
-                  <span
-                    key={tech}
-                    className="text-[10px] font-mono bg-[#161b22] text-[#c9d1d9] border border-[#30363d] px-2 py-0.5 rounded"
-                  >
-                    {tech}
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {activeTab === 'overview' && (
+            <div className="space-y-4">
+              {/* Objective & Tech Stack */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="md:col-span-2 bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 space-y-1.5">
+                  <span className="text-[10px] font-mono uppercase text-[#8b949e] block">
+                    Project Objective
                   </span>
-                ))}
-              </div>
-            </div>
-          </div>
+                  <p className="text-xs text-[#e6edf3] font-medium leading-relaxed">
+                    {sharedContext.projectObjective}
+                  </p>
+                  <div className="text-[11px] font-mono text-[#8b949e]">
+                    Root: <span className="text-blue-400">{sharedContext.rootPath}</span>
+                  </div>
+                </div>
 
-          {/* Execution Status Card */}
-          <div className="bg-[#0d1117] border border-blue-900/40 rounded-lg p-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded bg-blue-950 border border-blue-700/60 flex items-center justify-center">
-                <Cpu className="w-4 h-4 text-blue-400" />
+                <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5">
+                  <span className="text-[10px] font-mono uppercase text-[#8b949e] block mb-1.5">
+                    Detected Tech Stack
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {sharedContext.techStack.map((tech) => (
+                      <span
+                        key={tech}
+                        className="text-[10px] font-mono bg-[#161b22] text-[#c9d1d9] border border-[#30363d] px-2 py-0.5 rounded"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div>
-                <span className="text-[10px] font-mono uppercase text-[#8b949e] block">
-                  Current Coding Agent Execution Status
-                </span>
-                <span className="text-xs font-semibold text-blue-300 font-mono capitalize">
-                  {sharedContext.currentExecutionStatus.replace('_', ' ')}
-                </span>
-                <p className="text-[11px] text-[#8b949e]">{sharedContext.lastActionSummary}</p>
-              </div>
-            </div>
-            <div className="text-[10px] font-mono text-[#6e7681]">
-              Updated: {new Date(sharedContext.updatedAt).toLocaleTimeString()}
-            </div>
-          </div>
 
-          {/* Grid: Files Touched & Requirements */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Files Touched */}
-            <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 flex flex-col">
-              <div className="flex items-center justify-between mb-2">
+              {/* Status Banner */}
+              <div className="bg-[#0d1117] border border-blue-900/40 rounded-lg p-3.5 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded bg-blue-950 border border-blue-700/60 flex items-center justify-center">
+                    <Cpu className="w-4 h-4 text-blue-400" />
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-mono uppercase text-[#8b949e] block">
+                      Coding Agent State
+                    </span>
+                    <span className="text-xs font-semibold text-blue-300 font-mono capitalize">
+                      {sharedContext.currentExecutionStatus.replace('_', ' ')}
+                    </span>
+                    <p className="text-[11px] text-[#8b949e]">{sharedContext.lastActionSummary}</p>
+                  </div>
+                </div>
+                <div className="text-[10px] font-mono text-[#6e7681]">
+                  Updated: {new Date(sharedContext.updatedAt).toLocaleTimeString()}
+                </div>
+              </div>
+
+              {/* Decisions */}
+              <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 space-y-2">
                 <span className="text-[11px] font-mono uppercase text-[#8b949e] flex items-center gap-1.5">
-                  <FileCode2 className="w-3.5 h-3.5 text-blue-400" /> Files Created or Modified
+                  <GitCommit className="w-3.5 h-3.5 text-blue-400" /> Architectural & Technical Decisions
                 </span>
-                <span className="text-[10px] font-mono text-[#8b949e]">
-                  {sharedContext.filesTouched.length} total
-                </span>
-              </div>
-              <div className="space-y-2 overflow-y-auto max-h-48 pr-1">
-                {sharedContext.filesTouched.map((file, idx) => (
-                  <div
-                    key={idx}
-                    className="p-2 bg-[#161b22] border border-[#30363d] rounded text-[11px] flex items-center justify-between"
-                  >
-                    <div className="truncate pr-2">
-                      <span className="text-blue-300 font-mono font-medium">{file.path}</span>
-                      {file.summary && (
-                        <p className="text-[10px] text-[#8b949e] truncate">{file.summary}</p>
-                      )}
+                <div className="space-y-1.5">
+                  {sharedContext.keyDecisions.map((dec, idx) => (
+                    <div key={idx} className="p-2 bg-[#161b22] border border-[#30363d] rounded text-xs">
+                      <div className="text-white font-medium">{dec.decision}</div>
+                      <div className="text-[10px] text-[#8b949e] mt-0.5">{dec.rationale}</div>
                     </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'distinction' && (
+            <div className="space-y-4">
+              <div className="p-3 bg-indigo-950/40 border border-indigo-800/60 rounded-lg text-xs text-indigo-200">
+                The Research Assistant uses this 4-state distinction matrix to know what was originally asked, what was actually built, what remains pending, and what recommendations were proposed.
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* 1. User Original Requests */}
+                <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 space-y-2">
+                  <span className="text-xs font-semibold text-blue-300 flex items-center gap-1.5">
+                    <ListTodo className="w-3.5 h-3.5 text-blue-400" /> 1. User Original Requests
+                  </span>
+                  <div className="space-y-1.5">
+                    {sharedContext.userOriginalRequests.map((req) => (
+                      <div key={req.id} className="p-2 bg-[#161b22] border border-[#30363d] rounded text-[11px] flex items-center justify-between">
+                        <span className="text-[#c9d1d9] truncate pr-2">{req.request}</span>
+                        <span className="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-blue-950 text-blue-400 border border-blue-800">
+                          {req.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 2. Coding Agent Actual Implementation */}
+                <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 space-y-2">
+                  <span className="text-xs font-semibold text-emerald-300 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> 2. Actual Agent Implementations
+                  </span>
+                  <div className="space-y-1.5">
+                    {sharedContext.featuresImplemented.map((feat, idx) => (
+                      <div key={idx} className="p-2 bg-[#161b22] border border-emerald-900/40 rounded text-[11px] text-[#c9d1d9] flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3 h-3 text-emerald-400 flex-shrink-0" />
+                        <span>{feat}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 3. Incomplete / Pending Work */}
+                <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 space-y-2">
+                  <span className="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-amber-400" /> 3. Incomplete / Pending Work
+                  </span>
+                  <div className="space-y-1.5">
+                    {sharedContext.featuresPending.map((feat, idx) => (
+                      <div key={idx} className="p-2 bg-[#161b22] border border-amber-900/40 rounded text-[11px] text-[#8b949e] flex items-center gap-1.5">
+                        <Clock className="w-3 h-3 text-amber-400 flex-shrink-0" />
+                        <span>{feat}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* 4. Research Recommendations */}
+                <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 space-y-2">
+                  <span className="text-xs font-semibold text-purple-300 flex items-center gap-1.5">
+                    <Lightbulb className="w-3.5 h-3.5 text-purple-400" /> 4. Research Recommendations
+                  </span>
+                  <div className="space-y-1.5">
+                    {sharedContext.recommendationsFromResearch.map((rec) => (
+                      <div key={rec.id} className="p-2 bg-[#161b22] border border-purple-900/40 rounded text-[11px] flex items-center justify-between">
+                        <span className="text-[#c9d1d9] truncate pr-2">{rec.recommendation}</span>
+                        <span className="text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">
+                          {rec.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'files' && (
+            <div className="space-y-2">
+              {sharedContext.filesTouched.map((file, idx) => (
+                <div
+                  key={idx}
+                  className="p-2.5 bg-[#0d1117] border border-[#30363d] rounded-lg text-xs flex items-center justify-between"
+                >
+                  <div className="truncate pr-2">
+                    <div className="text-blue-300 font-mono font-medium">{file.path}</div>
+                    {file.summary && (
+                      <p className="text-[11px] text-[#8b949e] truncate">{file.summary}</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-mono text-[#8b949e]">
+                      {new Date(file.timestamp).toLocaleTimeString()}
+                    </span>
                     <span
-                      className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded ${
+                      className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded ${
                         file.changeType === 'created'
                           ? 'bg-emerald-950 text-emerald-400 border border-emerald-800'
                           : file.changeType === 'modified'
@@ -138,76 +294,40 @@ export const SharedContextInspector: React.FC = () => {
                       {file.changeType}
                     </span>
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
+          )}
 
-            {/* Features Status */}
-            <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 flex flex-col">
-              <span className="text-[11px] font-mono uppercase text-[#8b949e] flex items-center gap-1.5 mb-2">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Features & Tasks Status
-              </span>
-              <div className="space-y-1.5 overflow-y-auto max-h-48 pr-1">
-                {sharedContext.featuresImplemented.map((feat, idx) => (
-                  <div key={`imp-${idx}`} className="flex items-center gap-2 text-xs text-[#c9d1d9]">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                    <span className="truncate">{feat}</span>
+          {activeTab === 'recommendations' && (
+            <div className="space-y-3">
+              {sharedContext.recommendationsFromResearch.map((rec) => (
+                <div key={rec.id} className="p-3 bg-[#0d1117] border border-purple-900/50 rounded-lg space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-white">{rec.recommendation}</span>
+                    <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800">
+                      {rec.status}
+                    </span>
                   </div>
-                ))}
-                {sharedContext.featuresPending.map((feat, idx) => (
-                  <div key={`pen-${idx}`} className="flex items-center gap-2 text-xs text-[#8b949e]">
-                    <Clock className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
-                    <span className="truncate">{feat}</span>
+                  <p className="text-[11px] text-[#8b949e]">{rec.rationale}</p>
+                  <div className="flex justify-end pt-1">
+                    {rec.status === 'sent_to_coder' ? (
+                      <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/70 border border-emerald-800 px-2.5 py-0.5 rounded">
+                        ✓ Transferred to Coding Agent Queue
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => sendRecommendationToCoder(rec.id)}
+                        className="text-[11px] font-mono text-white bg-purple-600 hover:bg-purple-500 px-3 py-1 rounded transition-colors"
+                      >
+                        Approve & Send to Coder
+                      </button>
+                    )}
                   </div>
-                ))}
-              </div>
+                </div>
+              ))}
             </div>
-          </div>
-
-          {/* Research Recommendations & Key Decisions */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5">
-              <span className="text-[11px] font-mono uppercase text-[#8b949e] flex items-center gap-1.5 mb-2">
-                <Lightbulb className="w-3.5 h-3.5 text-purple-400" /> Research Recommendations
-              </span>
-              <div className="space-y-2">
-                {sharedContext.recommendationsFromResearch.map((rec) => (
-                  <div key={rec.id} className="p-2 bg-[#161b22] border border-purple-900/40 rounded text-xs space-y-1">
-                    <p className="text-[#e6edf3] font-medium">{rec.recommendation}</p>
-                    <p className="text-[10px] text-[#8b949e]">{rec.rationale}</p>
-                    <div className="flex justify-end pt-1">
-                      {rec.status === 'sent_to_coder' ? (
-                        <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/70 border border-emerald-800 px-2 py-0.5 rounded">
-                          ✓ Sent to Coding Agent
-                        </span>
-                      ) : (
-                        <button
-                          onClick={() => sendRecommendationToCoder(rec.id)}
-                          className="text-[10px] font-mono text-white bg-purple-600 hover:bg-purple-500 px-2 py-0.5 rounded transition-colors"
-                        >
-                          Approve & Send
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5">
-              <span className="text-[11px] font-mono uppercase text-[#8b949e] flex items-center gap-1.5 mb-2">
-                <GitCommit className="w-3.5 h-3.5 text-blue-400" /> Important Technical Decisions
-              </span>
-              <div className="space-y-2">
-                {sharedContext.keyDecisions.map((dec, idx) => (
-                  <div key={idx} className="p-2 bg-[#161b22] border border-[#30363d] rounded text-xs">
-                    <div className="text-white font-medium">{dec.decision}</div>
-                    <div className="text-[10px] text-[#8b949e] mt-0.5">{dec.rationale}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+          )}
         </div>
 
         {/* Modal Footer */}
