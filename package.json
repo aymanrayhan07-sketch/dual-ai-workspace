@@ -44,6 +44,7 @@
   "author": "Dual AI Workspace Team",
   "license": "Apache-2.0",
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
     "@types/prismjs": "^1.26.6",
     "clsx": "^2.1.1",
     "lucide-react": "^1.16.0",

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   FolderGit2, 
   Settings, 
@@ -9,9 +9,14 @@ import {
   Compass, 
   Maximize2, 
   Minimize2,
-  Share2
+  Share2,
+  User as UserIcon,
+  CloudCheck
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
+import { CloudStorageService } from '../../services/cloudStorageService';
+import { AuthModal } from '../auth/AuthModal';
+import { User } from '@supabase/supabase-js';
 
 export const WorkspaceHeader: React.FC = () => {
   const { 
@@ -25,6 +30,14 @@ export const WorkspaceHeader: React.FC = () => {
 
   const [isEditingPath, setIsEditingPath] = useState(false);
   const [tempPath, setTempPath] = useState(activeProjectPath);
+  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    CloudStorageService.getCurrentUser().then(setCurrentUser);
+    const unsubscribe = CloudStorageService.onAuthStateChange(setCurrentUser);
+    return () => unsubscribe();
+  }, []);
 
   const handleSavePath = () => {
     setIsEditingPath(false);
@@ -121,11 +134,25 @@ export const WorkspaceHeader: React.FC = () => {
           </span>
         </button>
 
-        <div className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono bg-[#161b22] text-[#8b949e] border border-[#30363d] rounded">
-          <Database className="w-3.5 h-3.5 text-emerald-400" />
-          <span className="hidden sm:inline">Cloud Sync:</span>
-          <span className="text-emerald-400 text-[11px]">Ready</span>
-        </div>
+        <button
+          onClick={() => setIsAuthOpen(true)}
+          className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono rounded border transition-colors ${
+            currentUser
+              ? 'bg-emerald-950/60 border-emerald-700/70 text-emerald-300 hover:bg-emerald-900/60'
+              : 'bg-[#161b22] border-[#30363d] text-[#8b949e] hover:text-white hover:bg-[#21262d]'
+          }`}
+          title={currentUser ? `Signed in as ${currentUser.email}` : 'Sign in to sync conversations to PostgreSQL'}
+        >
+          <Database className={`w-3.5 h-3.5 ${currentUser ? 'text-emerald-400' : 'text-[#8b949e]'}`} />
+          <span className="hidden sm:inline">
+            {currentUser ? currentUser.email?.split('@')[0] : 'Cloud Sync'}
+          </span>
+          <span className={`text-[10px] px-1 rounded ${
+            currentUser ? 'bg-emerald-900/80 text-emerald-200' : 'bg-[#21262d] text-[#8b949e]'
+          }`}>
+            {currentUser ? 'Synced' : 'Off'}
+          </span>
+        </button>
 
         <button
           onClick={() => setIsSettingsOpen(true)}
@@ -135,6 +162,12 @@ export const WorkspaceHeader: React.FC = () => {
           <Settings className="w-4 h-4" />
         </button>
       </div>
+
+      {/* Cloud Authentication & Sync Modal */}
+      <AuthModal
+        isOpen={isAuthOpen}
+        onClose={() => setIsAuthOpen(false)}
+      />
     </header>
   );
 };
