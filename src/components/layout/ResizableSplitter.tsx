@@ -41,16 +41,14 @@ export const ResizableSplitter: React.FC = () => {
     <div
       onMouseDown={handleMouseDown}
       onDoubleClick={handleDoubleClick}
-      title="Drag to resize panels (Double click to center 50/50)"
-      className={`relative w-2 group cursor-col-resize select-none flex items-center justify-center transition-colors z-20 ${
-        isDragging ? 'bg-blue-600' : 'bg-[#161b22] hover:bg-blue-500/40'
-      } border-x border-[#21262d]`}
+      title="Drag to resize Antigravity and ChatGPT windows (Double click to center 50/50)"
+      className={`relative w-1.5 group cursor-col-resize select-none flex items-center justify-center transition-colors z-30 ${
+        isDragging ? 'bg-[#3b82f6]' : 'bg-[#000000] hover:bg-[#383a3e]'
+      } border-x border-[#1a1a1a] shadow-md`}
     >
-      <div className={`p-0.5 rounded transition-opacity ${
-        isDragging ? 'opacity-100 text-white' : 'opacity-40 group-hover:opacity-100 text-[#8b949e]'
-      }`}>
-        <GripVertical className="w-3.5 h-3.5" />
-      </div>
+      <div className={`w-0.5 h-6 rounded-full transition-opacity ${
+        isDragging ? 'opacity-100 bg-white' : 'opacity-30 group-hover:opacity-100 bg-[#71767b]'
+      }`} />
     </div>
   );
 };

@@ -65,6 +65,16 @@ export const DEFAULT_MODELS: ModelOption[] = [
 
   // Google Gemini
   {
+    id: 'gemini-3.8-flash-high',
+    name: 'Gemini 3.8 Flash High',
+    provider: 'gemini',
+    contextWindow: 1000000,
+    supportsTools: true,
+    supportsVision: true,
+    description: 'Antigravity flagship high-performance coding and thinking model.',
+    isRecommendedForAgent: true,
+  },
+  {
     id: 'gemini-2.5-pro',
     name: 'Gemini 2.5 Pro',
     provider: 'gemini',

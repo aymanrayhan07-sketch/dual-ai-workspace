@@ -83,9 +83,9 @@ interface WorkspaceState {
 
 const initialContext: SharedProjectContext = {
   projectId: 'proj-default',
-  projectName: 'dual-ai-workspace',
+  projectName: 'BuildBridge AI Workspace Prototype',
   rootPath: 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace',
-  projectObjective: 'Develop standalone dual AI desktop workspace with coding agent and research assistant',
+  projectObjective: 'Develop standalone dual AI desktop workspace with Antigravity Coding Agent and ChatGPT Research Assistant',
   techStack: ['React', 'TypeScript', 'Tailwind CSS', 'Electron', 'Zustand', 'Vite', 'PrismJS'],
   userOriginalRequests: [
     {
@@ -153,11 +153,26 @@ const initialContext: SharedProjectContext = {
 const initialCoderMessages: ChatMessage[] = [
   {
     id: 'coder-msg-1',
-    sender: 'assistant',
-    content: "I am your Autonomous Coding Agent. I can read, write, and edit files, execute shell commands, debug build errors, and maintain structured project updates for your workspace.\n\n```bash\n# Example execution capability\ncd /d C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace\nnpm run build:vite\n```\n\nWhat coding task would you like me to tackle?",
+    sender: 'user',
+    content: "give me the link to open the prototype",
     timestamp: Date.now() - 3600000,
-    modelUsed: 'claude-3-7-sonnet-20250219',
-    providerUsed: 'anthropic',
+    modelUsed: 'gemini-3.8-flash-high',
+    providerUsed: 'gemini',
+  },
+  {
+    id: 'coder-msg-2',
+    sender: 'assistant',
+    content: `Landing Page: http://localhost:3000
+Projects Dashboard: http://localhost:3000/projects
+Preloaded Demo Workspace ("Waiting Room App"): http://localhost:3000/projects/11111111-1111-1111-1111-111111111111
+Login / Quick Demo Sign-in: http://localhost:3000/login
+
+💡 Quick Start Tips
+1. To test immediately without typing credentials, visit http://localhost:3000/login and click "Continue as Demo User" (or use the preloaded workspace link above).
+2. The 3-column workspace will display the Planner Chat on the left/middle, the Builder Agent Workspace on the right, and the Shared Project Memory bridging both workflows.`,
+    timestamp: Date.now() - 3500000,
+    modelUsed: 'gemini-3.8-flash-high',
+    providerUsed: 'gemini',
   },
 ];
 
@@ -165,8 +180,35 @@ const initialResearchMessages: ChatMessage[] = [
   {
     id: 'research-msg-1',
     sender: 'assistant',
-    content: "I am your AI Research Assistant. I have live access to the shared project context, implementation status, and files modified by the Coding Agent.\n\nAsk me questions like:\n- **\"What did the coding agent just build?\"**\n- **\"Are there any security or performance risks with the current architecture?\"**\n- **\"What should we implement next?\"**\n\nYou can review any of my architectural recommendations and click **'Approve & Send to Coding Agent'** to seamlessly execute them.",
+    content: `...team members, mentors, faculty, and CMR Uni throughout the SIH journey.
+
+🚀 A great learning experience, from understanding the problem to building and deploying a working prototype.
+
+#SmartIndiaHackathon #SIH2026 #CMRUniversity #ArtificialIntelligence #MachineLearning #AI #SoftwareDevelopment #Hackathon #StudentDeveloper #TechInnovation`,
+    timestamp: Date.now() - 7200000,
+    modelUsed: 'gpt-4o',
+    providerUsed: 'openai',
+  },
+  {
+    id: 'research-msg-2',
+    sender: 'user',
+    content: `Okay I am done with the editing of the description part and then I just want to change sorry add some you know slides we have already made a PPT for the presentation right so below that description I just want to add those lights and how can I do that I don't know how to operate LinkedIn bro this is my first time I didn't post anything till now so I have done with the description part I have edited everything and I have you no press in that post one so it's there in the draft I didn't post it till now but I have to do it but you know right I want to force slides also`,
     timestamp: Date.now() - 3600000,
+    modelUsed: 'gpt-4o',
+    providerUsed: 'openai',
+  },
+  {
+    id: 'research-msg-3',
+    sender: 'assistant',
+    content: `Yes bro, I understand exactly what you mean. You have already written the LinkedIn description and saved it as a draft.
+
+To add your PPT slides to the LinkedIn post:
+1. Export your PowerPoint presentation as a **PDF document** (LinkedIn allows direct multi-page document carousel posts from PDF files).
+2. In your LinkedIn draft, click on the **Document icon** ("Add a document") in the bottom media bar.
+3. Upload your PDF file. LinkedIn will automatically generate a clean, interactive slide viewer.
+4. Add a descriptive title for your document (e.g. "SIH 2026 Presentation Slides - BuildBridge Prototype").
+5. Review the preview and click **Post**!`,
+    timestamp: Date.now() - 3500000,
     modelUsed: 'gpt-4o',
     providerUsed: 'openai',
   },
@@ -183,7 +225,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   isContextInspectorOpen: false,
   setIsContextInspectorOpen: (open) => set({ isContextInspectorOpen: open }),
 
-  activeProjectName: 'dual-ai-workspace',
+  activeProjectName: 'BuildBridge AI Workspace Prototype',
   activeProjectPath: 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace',
   setActiveProject: (name, path) => set((state) => ({
     activeProjectName: name,
@@ -196,10 +238,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     },
   })),
 
-  // Coder Panel State
-  coderProvider: 'anthropic',
+  // Antigravity Coding Agent Panel State
+  coderProvider: 'gemini',
   setCoderProvider: (provider) => set({ coderProvider: provider }),
-  coderModel: 'claude-3-7-sonnet-20250219',
+  coderModel: 'gemini-3.8-flash-high',
   setCoderModel: (model) => set({ coderModel: model }),
   coderInput: '',
   setCoderInput: (input) => set({ coderInput: input }),
@@ -251,13 +293,13 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   coderSessions: [
     {
       id: initialCoderSessionId,
-      title: 'Initial Coding Workspace',
+      title: 'BuildBridge Prototype Session',
       panelType: 'coding_agent',
       createdAt: Date.now() - 3600000,
       updatedAt: Date.now(),
       messages: initialCoderMessages,
-      modelUsed: 'claude-3-7-sonnet-20250219',
-      providerUsed: 'anthropic',
+      modelUsed: 'gemini-3.8-flash-high',
+      providerUsed: 'gemini',
     },
   ],
   activeCoderSessionId: initialCoderSessionId,
