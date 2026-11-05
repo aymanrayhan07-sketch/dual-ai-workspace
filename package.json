@@ -1,0 +1,72 @@
+{
+  "name": "dual-ai-workspace",
+  "version": "0.1.0",
+  "description": "Dual AI Workspace - Standalone Desktop App combining an Autonomous Coding Agent and an AI Research Assistant with Shared Project Context",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev:vite": "vite",
+    "build:vite": "tsc && vite build",
+    "dev:electron": "electron .",
+    "dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && electron .\"",
+    "build": "npm run build:vite && tsc -p tsconfig.electron.json && electron-builder",
+    "preview": "vite preview"
+  },
+  "build": {
+    "appId": "com.dualai.workspace",
+    "productName": "Dual AI Workspace",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "keywords": [
+    "ai",
+    "coding-agent",
+    "research-assistant",
+    "shared-context",
+    "desktop-workspace"
+  ],
+  "author": "Dual AI Workspace Team",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@types/prismjs": "^1.26.6",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.16.0",
+    "prismjs": "^1.30.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwind-merge": "^2.5.4",
+    "zustand": "^5.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.3",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.15",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "wait-on": "^8.0.1"
+  }
+}
