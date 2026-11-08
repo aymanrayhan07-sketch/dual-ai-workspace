@@ -73,7 +73,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     sharedContext,
     sendRecommendationToCoder,
     setCoderInput,
-    apiKeys,
+    hasApiKey,
     models,
     isMockMode,
     setIsDiagnosticsOpen,
@@ -245,10 +245,8 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
       },
     });
 
-    const apiKey = apiKeys[researchProvider];
-
     // MOCK MODE: Generate simulated response based on the actual payload
-    if (isMockMode || (!apiKey && isMockMode)) {
+    if (isMockMode) {
       setResearchStatus('thinking');
       updateDiagnostics({
         contextTransferStatus: 'success',
@@ -285,10 +283,11 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
       return;
     }
 
-    if (!apiKey || !apiKey.trim()) {
+    // REAL MODE (Full Integration / LLM Execution)
+    if (!hasApiKey(researchProvider)) {
       addResearchMessage({
         sender: 'assistant',
-        content: `**API Key Required for ${researchProvider.toUpperCase()}**\n\nPlease add your API key for **${researchProvider.toUpperCase()}** in **Settings** (top-right gear icon) or switch to **Mock Mode** using the top title bar.`,
+        content: `❌ **API Key Required for ${researchProvider.toUpperCase()}**\n\nNo API key is configured for **${researchProvider.toUpperCase()}** in OS safeStorage. Please configure your key in **Settings** (top-right gear icon) or switch to **Mock Mode** using the top title bar.`,
         modelUsed: researchModel,
         providerUsed: researchProvider,
       });
@@ -342,7 +341,6 @@ CRITICAL GUIDELINES:
       await LLMClientService.streamCompletion({
         provider: researchProvider,
         model: researchModel,
-        apiKey: apiKey.trim(),
         systemPrompt,
         messages: historyMessages,
         signal: abortControllerRef.current.signal,

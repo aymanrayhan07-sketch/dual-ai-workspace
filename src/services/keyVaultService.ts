@@ -1,87 +1,58 @@
 import { AIProvider } from '../types';
+import { DesktopBridgeService } from './desktopBridgeService';
 
 /**
  * KeyVaultService
- * Provides secure local management of BYOK API keys.
- * Keys are stored locally on the user's machine and NEVER synced to cloud or logged.
+ * Manages API keys securely.
+ * In Electron, delegates 100% to Electron Main Process safeStorage (OS Keychain / DPAPI).
+ * Plaintext keys are NEVER stored in localStorage, NEVER logged, and NEVER sent to renderer.
  */
 export class KeyVaultService {
-  private static readonly STORAGE_PREFIX = 'dual_ai_vault_';
-
-  // Obfuscation seed for local storage (combined with machine-local storage)
-  private static readonly LOCAL_SALT = 'dual_workspace_secure_local_byok_';
+  private static readonly LEGACY_PREFIX = 'dual_ai_vault_';
 
   /**
-   * Retrieves an API key for the specified provider
+   * Initializes vault and purges any legacy plaintext / obfuscated keys from localStorage.
    */
-  static getKey(provider: AIProvider): string {
+  static purgeLegacyLocalStorageKeys(): void {
     try {
-      const raw = localStorage.getItem(`${this.STORAGE_PREFIX}${provider}`);
-      if (!raw) return '';
-      return this.decodeLocal(raw);
-    } catch (err) {
-      console.warn(`Failed to retrieve key for ${provider}:`, err);
-      return '';
-    }
-  }
-
-  /**
-   * Saves an API key for the specified provider
-   */
-  static saveKey(provider: AIProvider, key: string): void {
-    try {
-      if (!key.trim()) {
-        localStorage.removeItem(`${this.STORAGE_PREFIX}${provider}`);
-        return;
-      }
-      const encoded = this.encodeLocal(key.trim());
-      localStorage.setItem(`${this.STORAGE_PREFIX}${provider}`, encoded);
-    } catch (err) {
-      console.error(`Failed to securely save key for ${provider}:`, err);
-    }
-  }
-
-  /**
-   * Checks if a provider has an API key stored
-   */
-  static hasKey(provider: AIProvider): boolean {
-    const key = this.getKey(provider);
-    return Boolean(key && key.trim().length > 0);
-  }
-
-  /**
-   * Loads all stored keys for initial state
-   */
-  static loadAllKeys(): Record<AIProvider, string> {
-    return {
-      anthropic: this.getKey('anthropic'),
-      openai: this.getKey('openai'),
-      gemini: this.getKey('gemini'),
-      openrouter: this.getKey('openrouter'),
-    };
-  }
-
-  /**
-   * Deletes an API key
-   */
-  static deleteKey(provider: AIProvider): void {
-    localStorage.removeItem(`${this.STORAGE_PREFIX}${provider}`);
-  }
-
-  // Basic reversible local obfuscation to prevent plain string memory scanning in DevTools
-  private static encodeLocal(text: string): string {
-    try {
-      return btoa(encodeURIComponent(text));
+      const providers: AIProvider[] = ['anthropic', 'openai', 'gemini', 'openrouter'];
+      providers.forEach((p) => {
+        localStorage.removeItem(`${this.LEGACY_PREFIX}${p}`);
+      });
     } catch {
-      return text;
+      // Ignore in non-browser envs
     }
   }
 
-  private static decodeLocal(encoded: string): string {
-    try {
-      return decodeURIComponent(atob(encoded));
-    } catch {
-      return encoded;
-    }
+  /**
+   * Saves an API key via safeStorage IPC.
+   * Cleans input and sends directly to Electron Main.
+   */
+  static async saveKey(provider: AIProvider, key: string): Promise<{ success: boolean; error?: string }> {
+    this.purgeLegacyLocalStorageKeys();
+    return DesktopBridgeService.saveApiKey(provider, key);
+  }
+
+  /**
+   * Deletes an API key from OS Keychain.
+   */
+  static async deleteKey(provider: AIProvider): Promise<{ success: boolean; error?: string }> {
+    this.purgeLegacyLocalStorageKeys();
+    return DesktopBridgeService.deleteApiKey(provider);
+  }
+
+  /**
+   * Checks whether a provider key is configured.
+   */
+  static async hasKey(provider: AIProvider): Promise<boolean> {
+    return DesktopBridgeService.hasApiKey(provider);
+  }
+
+  /**
+   * Returns a map of which providers have configured keys.
+   */
+  static async getConfiguredProviders(): Promise<Record<AIProvider, boolean>> {
+    this.purgeLegacyLocalStorageKeys();
+    return DesktopBridgeService.getConfiguredProviders();
   }
 }

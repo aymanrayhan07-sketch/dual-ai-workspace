@@ -2,7 +2,10 @@
  * DesktopBridgeService
  * Normalizes communication between the React app and native desktop capabilities.
  * Uses window.desktopBridge when running inside Electron.
+ * Enforces strict security boundary: all provider calls and key storage occur in main process.
  */
+
+import { AIProvider } from '../types';
 
 export interface FileEntry {
   name: string;
@@ -16,6 +19,14 @@ export interface TerminalResult {
   exitCode: number;
   stdout: string;
   stderr: string;
+}
+
+export interface StreamLLMOptions {
+  executionId: string;
+  provider: AIProvider;
+  model: string;
+  systemPrompt?: string;
+  messages: Array<{ role: 'user' | 'assistant' | 'system'; content: string }>;
 }
 
 export class DesktopBridgeService {
@@ -123,6 +134,111 @@ export class DesktopBridgeService {
       stdout: `Simulated execution of: ${command}`,
       stderr: '',
     };
+  }
+
+  // ========================================================
+  // SECURE KEY VAULT IPC (ELECTRON safeStorage / OS KEYCHAIN)
+  // KEYS NEVER PERSIST IN RENDERER MEMORY OR LOCALSTORAGE
+  // ========================================================
+
+  static async saveApiKey(provider: AIProvider, key: string): Promise<{ success: boolean; error?: string }> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.saveApiKey(provider, key);
+    }
+    return { success: true };
+  }
+
+  static async deleteApiKey(provider: AIProvider): Promise<{ success: boolean; error?: string }> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.deleteApiKey(provider);
+    }
+    return { success: true };
+  }
+
+  static async hasApiKey(provider: AIProvider): Promise<boolean> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.hasApiKey(provider);
+    }
+    return false;
+  }
+
+  static async getConfiguredProviders(): Promise<Record<AIProvider, boolean>> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.getConfiguredProviders();
+    }
+    return {
+      anthropic: false,
+      openai: false,
+      gemini: false,
+      openrouter: false,
+    };
+  }
+
+  // ========================================================
+  // LLM PROVIDER STREAMING IPC (MAIN PROCESS HTTPS EXECUTION)
+  // RENDERER NEVER SEES OR TOUCHES THE RAW API KEYS
+  // ========================================================
+
+  static streamLLM(
+    options: StreamLLMOptions,
+    onChunk: (chunk: string) => void,
+    onEnd: (fullText: string) => void,
+    onError: (errorMessage: string) => void
+  ): () => void {
+    if (!this.isElectron()) {
+      onError('Live BYOK provider calls require running inside the Dual AI Workspace Electron application with OS safeStorage. Please launch the desktop app or use Mock Mode.');
+      return () => {};
+    }
+
+    const bridge = (window as any).desktopBridge;
+    const { executionId } = options;
+
+    const cleanupChunk = bridge.onLLMChunk(executionId, onChunk);
+    const cleanupEnd = bridge.onLLMEnd(executionId, (fullText: string) => {
+      cleanupChunk?.();
+      cleanupEnd?.();
+      cleanupError?.();
+      onEnd(fullText);
+    });
+    const cleanupError = bridge.onLLMError(executionId, (errorMsg: string) => {
+      cleanupChunk?.();
+      cleanupEnd?.();
+      cleanupError?.();
+      onError(errorMsg);
+    });
+
+    bridge.streamLLM(options);
+
+    return () => {
+      cleanupChunk?.();
+      cleanupEnd?.();
+      cleanupError?.();
+      bridge.abortLLM(executionId);
+    };
+  }
+
+  static async abortLLM(executionId: string): Promise<boolean> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.abortLLM(executionId);
+    }
+    return false;
+  }
+
+  static async testApiKey(provider: AIProvider): Promise<{ success: boolean; message: string }> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.testApiKey(provider);
+    }
+    return {
+      success: false,
+      message: 'API Key testing requires running inside the Dual AI Workspace Electron desktop application.',
+    };
+  }
+
+  static async fetchOpenRouterModels(): Promise<any[]> {
+    if (this.isElectron()) {
+      return (window as any).desktopBridge.fetchOpenRouterModels();
+    }
+    return [];
   }
 
   /**

@@ -68,7 +68,7 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
     activeProjectPath,
     updateSharedContext,
     sharedContext,
-    apiKeys,
+    hasApiKey,
     models,
     coderViewMode,
     setCoderViewMode,
@@ -160,12 +160,10 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
       return;
     }
 
-    const apiKey = apiKeys[coderProvider];
-
-    if (!apiKey || !apiKey.trim()) {
+    if (!hasApiKey(coderProvider)) {
       addCoderMessage({
         sender: 'assistant',
-        content: `**API Key Required for ${coderProvider.toUpperCase()}**\n\nPlease add your API key for **${coderProvider.toUpperCase()}** in **Settings** (top-right gear icon) or switch to **Mock Mode** using the top title bar.`,
+        content: `❌ **API Key Required for ${coderProvider.toUpperCase()}**\n\nNo API key is configured for **${coderProvider.toUpperCase()}** in OS safeStorage. Please configure your key in **Settings** (top-right gear icon) or switch to **Mock Mode** using the top title bar.`,
         modelUsed: coderModel,
         providerUsed: coderProvider,
       });
@@ -202,7 +200,6 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
       await LLMClientService.streamCompletion({
         provider: coderProvider,
         model: coderModel,
-        apiKey: apiKey.trim(),
         systemPrompt,
         messages: historyMessages,
         signal: abortControllerRef.current.signal,

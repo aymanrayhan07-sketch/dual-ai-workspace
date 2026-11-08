@@ -126,7 +126,12 @@ interface WorkspaceState {
   diagnostics: BridgeDiagnosticsState;
   updateDiagnostics: (partial: Partial<BridgeDiagnosticsState>) => void;
 
-  // BYOK Settings & Dynamic Models
+  // BYOK Settings & Dynamic Models (safeStorage isolation)
+  configuredProviders: Record<AIProvider, boolean>;
+  hasApiKey: (provider: AIProvider) => boolean;
+  saveApiKey: (provider: AIProvider, key: string) => Promise<boolean>;
+  deleteApiKey: (provider: AIProvider) => Promise<boolean>;
+  refreshConfiguredProviders: () => Promise<void>;
   apiKeys: Record<AIProvider, string>;
   setApiKey: (provider: AIProvider, key: string) => void;
   models: ModelOption[];
@@ -940,22 +945,64 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }));
   },
 
-  // BYOK Settings & Dynamic Models
-  apiKeys: KeyVaultService.loadAllKeys(),
-  setApiKey: (provider, key) => {
-    KeyVaultService.saveKey(provider, key);
-    set((state) => ({
-      apiKeys: { ...state.apiKeys, [provider]: key },
-    }));
+  // BYOK Settings & Dynamic Models (safeStorage isolation)
+  configuredProviders: {
+    anthropic: false,
+    openai: false,
+    gemini: false,
+    openrouter: false,
   },
+  hasApiKey: (provider) => {
+    return Boolean(get().configuredProviders[provider]);
+  },
+  saveApiKey: async (provider, key) => {
+    const res = await KeyVaultService.saveKey(provider, key);
+    const has = Boolean(key.trim());
+    set((state) => ({
+      configuredProviders: { ...state.configuredProviders, [provider]: has },
+      apiKeys: { ...state.apiKeys, [provider]: has ? '[CONFIGURED_IN_KEYCHAIN]' : '' },
+    }));
+    return res.success;
+  },
+  deleteApiKey: async (provider) => {
+    const res = await KeyVaultService.deleteKey(provider);
+    set((state) => ({
+      configuredProviders: { ...state.configuredProviders, [provider]: false },
+      apiKeys: { ...state.apiKeys, [provider]: '' },
+    }));
+    return res.success;
+  },
+  refreshConfiguredProviders: async () => {
+    const configured = await KeyVaultService.getConfiguredProviders();
+    set({
+      configuredProviders: configured,
+      apiKeys: {
+        anthropic: configured.anthropic ? '[CONFIGURED_IN_KEYCHAIN]' : '',
+        openai: configured.openai ? '[CONFIGURED_IN_KEYCHAIN]' : '',
+        gemini: configured.gemini ? '[CONFIGURED_IN_KEYCHAIN]' : '',
+        openrouter: configured.openrouter ? '[CONFIGURED_IN_KEYCHAIN]' : '',
+      },
+    });
+  },
+
+  // Backward compatibility aliases
+  apiKeys: {
+    anthropic: '',
+    openai: '',
+    gemini: '',
+    openrouter: '',
+  },
+  setApiKey: (provider, key) => {
+    get().saveApiKey(provider, key);
+  },
+
   models: DEFAULT_MODELS,
   setModels: (models) => set({ models }),
   isFetchingModels: false,
   fetchModelsFromProviders: async () => {
     set({ isFetchingModels: true });
     try {
-      const openRouterKey = get().apiKeys.openrouter;
-      const catalog = await ModelRegistryService.fetchOpenRouterModels(openRouterKey);
+      const catalog = await ModelRegistryService.fetchOpenRouterModels();
       if (catalog && catalog.length > 0) {
         set({ models: catalog });
       }
@@ -966,3 +1013,6 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }
   },
 }));
+
+// Initialize configured providers on startup
+useWorkspaceStore.getState().refreshConfiguredProviders();

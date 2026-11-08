@@ -2,6 +2,8 @@ import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
 import * as path from 'path';
 import * as fs from 'fs';
 import { spawn } from 'child_process';
+import { SafeKeyVault, AIProviderId } from './safeKeyVault';
+import { LLMProviderService, StreamOptions } from './llmProviderService';
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -46,6 +48,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  SafeKeyVault.init();
   Menu.setApplicationMenu(null);
   createWindow();
 
@@ -252,4 +255,65 @@ ipcMain.handle('terminal:kill', async (_, executionId: string) => {
     }
   }
   return { success: false, error: 'Process not found' };
+});
+
+// ==========================================
+// SECURE KEY VAULT IPC (OS KEYCHAIN / DPAPI)
+// RAW KEYS ARE NEVER EXPOSED TO THE RENDERER
+// ==========================================
+
+ipcMain.handle('vault:saveKey', async (_, provider: AIProviderId, key: string) => {
+  return SafeKeyVault.saveKey(provider, key);
+});
+
+ipcMain.handle('vault:deleteKey', async (_, provider: AIProviderId) => {
+  return SafeKeyVault.deleteKey(provider);
+});
+
+ipcMain.handle('vault:hasKey', async (_, provider: AIProviderId) => {
+  return SafeKeyVault.hasKey(provider);
+});
+
+ipcMain.handle('vault:getConfiguredProviders', async () => {
+  return SafeKeyVault.getConfiguredProviders();
+});
+
+// ==========================================
+// LLM PROVIDER STREAMING IPC (MAIN PROCESS)
+// ALL API CALLS HAPPEN IN ELECTRON MAIN
+// ==========================================
+
+ipcMain.handle('llm:stream', async (event, options: StreamOptions) => {
+  const executionId = options.executionId;
+  LLMProviderService.streamCompletion(
+    options,
+    (chunk) => {
+      if (!event.sender.isDestroyed()) {
+        event.sender.send(`llm:chunk:${executionId}`, chunk);
+      }
+    },
+    (fullText) => {
+      if (!event.sender.isDestroyed()) {
+        event.sender.send(`llm:end:${executionId}`, fullText);
+      }
+    },
+    (errorMessage) => {
+      if (!event.sender.isDestroyed()) {
+        event.sender.send(`llm:error:${executionId}`, errorMessage);
+      }
+    }
+  );
+  return { success: true };
+});
+
+ipcMain.handle('llm:abort', async (_, executionId: string) => {
+  return LLMProviderService.abortStream(executionId);
+});
+
+ipcMain.handle('llm:testKey', async (_, provider: AIProviderId) => {
+  return LLMProviderService.testApiKey(provider);
+});
+
+ipcMain.handle('llm:fetchOpenRouterModels', async () => {
+  return LLMProviderService.fetchOpenRouterModels();
 });

@@ -1,5 +1,6 @@
 import { ModelOption, AIProvider } from '../types';
 import { DEFAULT_MODELS } from '../constants/models';
+import { DesktopBridgeService } from './desktopBridgeService';
 
 const STORAGE_KEY = 'dual_ai_cached_models';
 
@@ -34,30 +35,27 @@ export class ModelRegistryService {
   }
 
   /**
-   * Dynamically fetch models from OpenRouter API
-   * OpenRouter provides a comprehensive catalog with context lengths, architecture, and pricing.
+   * Dynamically fetch models from OpenRouter API via Electron Main IPC.
+   * Keeps API key safely isolated in the main process.
    */
-  static async fetchOpenRouterModels(apiKey?: string): Promise<ModelOption[]> {
+  static async fetchOpenRouterModels(): Promise<ModelOption[]> {
     try {
-      const headers: Record<string, string> = {};
-      if (apiKey) {
-        headers['Authorization'] = `Bearer ${apiKey}`;
+      let rawList: any[] = [];
+      if (DesktopBridgeService.isElectron()) {
+        rawList = await DesktopBridgeService.fetchOpenRouterModels();
+      } else {
+        const res = await fetch('https://openrouter.ai/api/v1/models');
+        if (res.ok) {
+          const data = await res.json();
+          rawList = Array.isArray(data?.data) ? data.data : [];
+        }
       }
 
-      const res = await fetch('https://openrouter.ai/api/v1/models', {
-        headers,
-      });
-
-      if (!res.ok) {
-        throw new Error(`OpenRouter API responded with status ${res.status}`);
-      }
-
-      const data = await res.json();
-      if (!data || !Array.isArray(data.data)) {
+      if (!Array.isArray(rawList) || rawList.length === 0) {
         return [];
       }
 
-      const dynamicModels: ModelOption[] = data.data.map((m: any) => {
+      const dynamicModels: ModelOption[] = rawList.map((m: any) => {
         const isToolCapable = 
           m.id.includes('claude') ||
           m.id.includes('gpt-4') ||
