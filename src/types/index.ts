@@ -72,12 +72,67 @@ export interface FileTouched {
   changeType: 'created' | 'modified' | 'deleted';
   timestamp: number;
   summary?: string;
+  diffSnippet?: string;
 }
 
 export interface ProjectRequirement {
   id: string;
   description: string;
   status: 'pending' | 'in_progress' | 'completed';
+}
+
+export type AgentEventType =
+  | 'task_started'
+  | 'file_read'
+  | 'file_created'
+  | 'file_modified'
+  | 'file_deleted'
+  | 'command_executed'
+  | 'error_encountered'
+  | 'error_resolved'
+  | 'task_completed';
+
+export interface AgentEvent {
+  id: string;
+  type: AgentEventType;
+  timestamp: number;
+  description: string;
+  isMock: boolean;
+  data?: Record<string, any>;
+}
+
+export interface ProjectError {
+  id: string;
+  message: string;
+  context: string;
+  resolved: boolean;
+  resolution?: string;
+  timestamp: number;
+  resolvedAt?: number;
+}
+
+export interface BridgeDiagnosticsState {
+  eventCaptureStatus: 'active' | 'idle' | 'paused';
+  eventsCapturedCount: number;
+  lastEventTimestamp: number | null;
+  contextGenerationStatus: 'generated' | 'pending' | 'outdated' | 'error';
+  lastContextUpdateTimestamp: number | null;
+  contextTransferStatus: 'idle' | 'transferring' | 'success' | 'failed';
+  filesIncludedCount: number;
+  researchResponseStatus: 'idle' | 'waiting' | 'streaming' | 'completed' | 'failed';
+  lastPayloadTransferred: string | null;
+  lastPayloadMetadata?: {
+    tokenCountEstimate: number;
+    filesCount: number;
+    errorsCount: number;
+    timestamp: number;
+  };
+  errors: {
+    id: string;
+    message: string;
+    timestamp: number;
+    stage: 'capture' | 'generation' | 'transfer' | 'response';
+  }[];
 }
 
 export interface SharedProjectContext {
@@ -98,13 +153,8 @@ export interface SharedProjectContext {
   featuresPending: string[];
   currentExecutionStatus: ExecutionStatus;
   lastActionSummary: string;
-  errorsEncountered: {
-    id: string;
-    message: string;
-    context: string;
-    resolved: boolean;
-    timestamp: number;
-  }[];
+  errorsEncountered: ProjectError[];
+  events: AgentEvent[];
   unresolvedIssues: string[];
   keyDecisions: {
     decision: string;

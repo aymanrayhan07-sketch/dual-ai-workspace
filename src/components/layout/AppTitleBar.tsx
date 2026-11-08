@@ -9,7 +9,8 @@ import {
   CloudCheck,
   CheckCircle2,
   ExternalLink,
-  ChevronRight
+  ChevronRight,
+  Activity
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { CloudStorageService } from '../../services/cloudStorageService';
@@ -30,7 +31,10 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
     activeProjectName, 
     activeProjectPath, 
     setActiveProject, 
-    sharedContext 
+    sharedContext,
+    isMockMode,
+    setIsMockMode,
+    setIsDiagnosticsOpen
   } = useWorkspaceStore();
 
   const [isEditingPath, setIsEditingPath] = useState(false);
@@ -105,8 +109,23 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
         </div>
       </div>
 
-      {/* Center: Shared Context Live Synchronization Pill */}
+      {/* Center: Mode Toggle, Shared Context Pill & Diagnostics */}
       <div className="flex items-center gap-2">
+        {/* Mode Toggle Button */}
+        <button
+          onClick={() => setIsMockMode(!isMockMode)}
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-mono transition-colors ${
+            isMockMode
+              ? 'bg-amber-950/60 hover:bg-amber-950 text-amber-300 border-amber-800'
+              : 'bg-emerald-950/60 hover:bg-emerald-950 text-emerald-300 border-emerald-800'
+          }`}
+          title="Click to toggle Mock Mode / Real Mode"
+        >
+          <span className={`w-1.5 h-1.5 rounded-full ${isMockMode ? 'bg-amber-400' : 'bg-emerald-400'}`} />
+          <span className="font-semibold">{isMockMode ? 'MOCK MODE' : 'REAL MODE'}</span>
+        </button>
+
+        {/* Shared Context Live Synchronization Pill */}
         <button
           onClick={onOpenContextInspector}
           title="Inspect live 4-state shared memory connecting both AI panels"
@@ -116,6 +135,16 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
           <span className="text-[#8b949e]">Shared Context:</span>
           <span className="text-white font-medium">{sharedContext.filesTouched.length} files touched</span>
           <span className="text-[10px] text-blue-400 font-mono">Inspect ↗</span>
+        </button>
+
+        {/* Bridge Diagnostics Button */}
+        <button
+          onClick={() => setIsDiagnosticsOpen(true)}
+          title="Open Bridge Diagnostics & Payload Verification"
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] hover:border-cyan-500/50 text-xs text-cyan-300 transition-colors"
+        >
+          <Activity className="w-3.5 h-3.5 text-cyan-400" />
+          <span className="font-mono text-[11px]">Diagnostics</span>
         </button>
       </div>
 

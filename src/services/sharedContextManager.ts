@@ -32,9 +32,13 @@ export class SharedContextManager {
       `- \`${f.path}\` (${f.changeType}) ${f.summary ? '— ' + f.summary : ''}`
     ).join('\n');
 
-    const errorsStr = context.errorsEncountered.filter((e) => !e.resolved).map((e) =>
-      `- ⚠️ Error in ${e.context}: ${e.message}`
-    ).join('\n') || '- No active unresolved errors.';
+    const unresErrors = context.errorsEncountered.filter((e) => !e.resolved);
+    const resolvedErrors = context.errorsEncountered.filter((e) => e.resolved);
+
+    const errorsStr = [
+      ...unresErrors.map((e) => `- ❌ ACTIVE in [${e.context}]: ${e.message}`),
+      ...resolvedErrors.map((e) => `- ✅ RESOLVED in [${e.context}]: ${e.message} (Resolution: ${e.resolution || 'Fixed by coding agent'})`),
+    ].join('\n') || '- No errors recorded.';
 
     return `<shared_project_context>
 # SHARED PROJECT CONTEXT (LIVE SNAPSHOT)
@@ -90,10 +94,13 @@ ${context.featuresPending.map((p) => `- ${p}`).join('\n')}
 ## 5. Files Created or Modified (${context.filesTouched.length} total)
 ${context.filesTouched.map((f) => `- \`${f.path}\` (${f.changeType}) — ${f.summary || ''}`).join('\n')}
 
-## 6. Key Architectural Decisions
+## 6. Errors Encountered & Resolutions (${context.errorsEncountered.length} total)
+${context.errorsEncountered.map((e) => `- **[${e.resolved ? 'RESOLVED' : 'ACTIVE'}]** \`${e.message}\` in \`${e.context}\`${e.resolution ? '\n  Resolution: ' + e.resolution : ''}`).join('\n') || '- No errors recorded.'}
+
+## 7. Key Architectural Decisions
 ${context.keyDecisions.map((d) => `### ${d.decision}\n**Rationale**: ${d.rationale}`).join('\n\n')}
 
-## 7. Research Assistant Recommendations
+## 8. Research Assistant Recommendations
 ${context.recommendationsFromResearch.map((r) => `- **[${r.status}]** ${r.recommendation}\n  *Rationale*: ${r.rationale}`).join('\n\n')}
 `;
   }

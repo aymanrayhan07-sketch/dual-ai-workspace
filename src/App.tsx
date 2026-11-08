@@ -7,6 +7,7 @@ import { SharedContextInspector } from './components/shared-context/SharedContex
 import { SettingsModal } from './components/settings/SettingsModal';
 import { AuthModal } from './components/auth/AuthModal';
 import { QuickFileFinderModal } from './components/navigation/QuickFileFinderModal';
+import { BridgeDiagnosticsModal } from './components/diagnostics/BridgeDiagnosticsModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { useWorkspaceStore } from './stores/workspaceStore';
 
@@ -76,6 +77,7 @@ export const App: React.FC = () => {
       {/* GLOBAL MODALS & DIALOGS                                        */}
       {/* ============================================================== */}
       <SharedContextInspector />
+      <BridgeDiagnosticsModal />
       <SettingsModal />
       <AuthModal isOpen={isAuthOpen} onClose={() => setIsAuthOpen(false)} />
       <QuickFileFinderModal />

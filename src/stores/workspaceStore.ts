@@ -5,12 +5,15 @@ import {
   ExecutionStatus, 
   ModelOption, 
   SharedProjectContext, 
-  ConversationSession 
+  ConversationSession,
+  AgentEvent,
+  BridgeDiagnosticsState
 } from '../types';
 import { DEFAULT_MODELS } from '../constants/models';
 import { ModelRegistryService } from '../services/modelRegistryService';
 import { KeyVaultService } from '../services/keyVaultService';
 import { DesktopBridgeService } from '../services/desktopBridgeService';
+import { SharedContextEngine } from '../services/sharedContextEngine';
 
 export interface EditorFile {
   path: string;
@@ -112,6 +115,16 @@ interface WorkspaceState {
   sharedContext: SharedProjectContext;
   updateSharedContext: (partial: Partial<SharedProjectContext>) => void;
   sendRecommendationToCoder: (recommendationId: string) => void;
+  recordAgentEvent: (event: Omit<AgentEvent, 'id' | 'timestamp'>) => void;
+  resetSharedSession: () => void;
+
+  // Mock Mode & Diagnostics State
+  isMockMode: boolean;
+  setIsMockMode: (mock: boolean) => void;
+  isDiagnosticsOpen: boolean;
+  setIsDiagnosticsOpen: (open: boolean) => void;
+  diagnostics: BridgeDiagnosticsState;
+  updateDiagnostics: (partial: Partial<BridgeDiagnosticsState>) => void;
 
   // BYOK Settings & Dynamic Models
   apiKeys: Record<AIProvider, string>;
@@ -165,6 +178,15 @@ const initialContext: SharedProjectContext = {
   currentExecutionStatus: 'idle',
   lastActionSummary: 'Coding Agent implemented AuthModal.tsx and updated shared project context',
   errorsEncountered: [],
+  events: [
+    {
+      id: 'init-evt-1',
+      type: 'task_completed',
+      timestamp: Date.now() - 600000,
+      description: 'Completed: Initial baseline setup and AuthModal.tsx implementation',
+      isMock: false,
+    },
+  ],
   unresolvedIssues: [],
   keyDecisions: [
     {
@@ -188,6 +210,19 @@ const initialContext: SharedProjectContext = {
     },
   ],
   updatedAt: Date.now(),
+};
+
+const initialDiagnostics: BridgeDiagnosticsState = {
+  eventCaptureStatus: 'idle',
+  eventsCapturedCount: 1,
+  lastEventTimestamp: Date.now() - 600000,
+  contextGenerationStatus: 'generated',
+  lastContextUpdateTimestamp: Date.now() - 600000,
+  contextTransferStatus: 'idle',
+  filesIncludedCount: 4,
+  researchResponseStatus: 'idle',
+  lastPayloadTransferred: null,
+  errors: [],
 };
 
 const initialCoderMessages: ChatMessage[] = [
@@ -818,7 +853,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ...partial,
         updatedAt: Date.now(),
       };
-      return { sharedContext: nextContext };
+      return { 
+        sharedContext: nextContext,
+        diagnostics: {
+          ...state.diagnostics,
+          contextGenerationStatus: 'generated',
+          lastContextUpdateTimestamp: Date.now(),
+          filesIncludedCount: nextContext.filesTouched.length,
+        }
+      };
     });
   },
   sendRecommendationToCoder: (recommendationId) => {
@@ -834,6 +877,67 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         r.id === recommendationId ? { ...r, status: 'approved_by_user' } : r
       ),
     });
+  },
+  recordAgentEvent: (eventInput) => {
+    const { sharedContext, diagnostics } = get();
+    const { updatedContext, updatedDiagnostics } = SharedContextEngine.processEvent(
+      sharedContext,
+      diagnostics,
+      eventInput
+    );
+    set({
+      sharedContext: updatedContext,
+      diagnostics: updatedDiagnostics,
+    });
+  },
+  resetSharedSession: () => {
+    const timestamp = Date.now();
+    set({
+      sharedContext: {
+        ...initialContext,
+        events: [],
+        errorsEncountered: [],
+        featuresImplemented: [
+          'Split-screen resizable layout engine with independent scrolling',
+          'Independent Left (Coding Agent) and Right (Research Assistant) controls',
+        ],
+        featuresPending: [],
+        filesTouched: [
+          { path: 'package.json', changeType: 'modified', timestamp, summary: 'Clean baseline configuration' },
+          { path: 'src/App.tsx', changeType: 'modified', timestamp, summary: 'Root application template' },
+        ],
+        lastActionSummary: 'Simulated session reset to clean baseline state',
+        currentExecutionStatus: 'idle',
+        updatedAt: timestamp,
+      },
+      diagnostics: {
+        eventCaptureStatus: 'idle',
+        eventsCapturedCount: 0,
+        lastEventTimestamp: null,
+        contextGenerationStatus: 'generated',
+        lastContextUpdateTimestamp: timestamp,
+        contextTransferStatus: 'idle',
+        filesIncludedCount: 2,
+        researchResponseStatus: 'idle',
+        lastPayloadTransferred: null,
+        errors: [],
+      },
+    });
+  },
+
+  // Mock Mode & Diagnostics State
+  isMockMode: true,
+  setIsMockMode: (mock) => set({ isMockMode: mock }),
+  isDiagnosticsOpen: false,
+  setIsDiagnosticsOpen: (open) => set({ isDiagnosticsOpen: open }),
+  diagnostics: initialDiagnostics,
+  updateDiagnostics: (partial) => {
+    set((state) => ({
+      diagnostics: {
+        ...state.diagnostics,
+        ...partial,
+      },
+    }));
   },
 
   // BYOK Settings & Dynamic Models

@@ -19,11 +19,14 @@ import {
   FileCode,
   ExternalLink,
   ChevronRight,
-  Plus
+  Plus,
+  RotateCcw,
+  Activity
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { LLMClientService } from '../../services/llmClientService';
 import { DualAgentRuntime, PendingToolApproval } from '../../services/dualAgentRuntime';
+import { MockAgentSimulator } from '../../services/mockAgentSimulator';
 import { EnhancedModelSelector } from '../chat/EnhancedModelSelector';
 import { MarkdownMessage } from '../chat/MarkdownMessage';
 import { PermissionGateModal } from '../chat/PermissionGateModal';
@@ -70,6 +73,10 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
     coderViewMode,
     setCoderViewMode,
     openFileInEditor,
+    isMockMode,
+    recordAgentEvent,
+    setIsDiagnosticsOpen,
+    resetSharedSession,
   } = useWorkspaceStore();
 
   const [pendingApproval, setPendingApproval] = useState<PendingToolApproval | null>(null);
@@ -122,12 +129,43 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
       ],
     });
 
+    // If in Mock Mode, run simulated development workflow without requiring API key
+    if (isMockMode) {
+      setCoderStatus('planning');
+      if (userText.toLowerCase().includes('login') || userText.toLowerCase().includes('test')) {
+        await MockAgentSimulator.runFullScenario();
+      } else {
+        recordAgentEvent({
+          type: 'task_started',
+          description: `Started task: "${userText.slice(0, 50)}"`,
+          isMock: true,
+          data: { taskName: userText.slice(0, 50) },
+        });
+
+        addCoderMessage({
+          sender: 'assistant',
+          content: `Simulated Coding Agent (Mock Mode) received task: "${userText}".\n\nTo observe the full end-to-end simulation of Login component creation, App integration, TS2304 error encountering, and error resolution, click **Run Test Scenario** above or in the Diagnostics window.`,
+          modelUsed: `${coderModel} (Mock)`,
+          providerUsed: coderProvider,
+        });
+
+        recordAgentEvent({
+          type: 'task_completed',
+          description: `Completed mock evaluation: "${userText.slice(0, 50)}"`,
+          isMock: true,
+          data: { taskName: userText.slice(0, 50) },
+        });
+      }
+      setCoderStatus('idle');
+      return;
+    }
+
     const apiKey = apiKeys[coderProvider];
 
     if (!apiKey || !apiKey.trim()) {
       addCoderMessage({
         sender: 'assistant',
-        content: `**API Key Required for ${coderProvider.toUpperCase()}**\n\nPlease add your API key for **${coderProvider.toUpperCase()}** in **Settings** (top-right gear icon) to execute coding agent requests.`,
+        content: `**API Key Required for ${coderProvider.toUpperCase()}**\n\nPlease add your API key for **${coderProvider.toUpperCase()}** in **Settings** (top-right gear icon) or switch to **Mock Mode** using the top title bar.`,
         modelUsed: coderModel,
         providerUsed: coderProvider,
       });
@@ -203,17 +241,46 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                 }
               );
 
+              // Pass every real tool execution through the unified shared-context pipeline
               if (tool.name === 'write_file' || tool.name === 'replace_in_file') {
-                updateSharedContext({
-                  filesTouched: [
-                    ...sharedContext.filesTouched,
-                    {
-                      path: tool.parameters.path,
-                      changeType: tool.name === 'write_file' ? 'created' : 'modified',
-                      timestamp: Date.now(),
-                      summary: `Coding Agent updated ${tool.parameters.path}`,
-                    },
-                  ],
+                recordAgentEvent({
+                  type: tool.name === 'write_file' ? 'file_created' : 'file_modified',
+                  description: `${tool.name === 'write_file' ? 'Created' : 'Modified'} ${tool.parameters.path}`,
+                  isMock: false,
+                  data: {
+                    path: tool.parameters.path,
+                    summary: `Live Coding Agent ${tool.name === 'write_file' ? 'created' : 'modified'} ${tool.parameters.path}`,
+                    diffSnippet: tool.parameters.content?.slice(0, 300) || tool.parameters.replace?.slice(0, 300),
+                  },
+                });
+              } else if (tool.name === 'read_file') {
+                recordAgentEvent({
+                  type: 'file_read',
+                  description: `Read file: ${tool.parameters.path}`,
+                  isMock: false,
+                  data: { path: tool.parameters.path },
+                });
+              } else if (tool.name === 'execute_command') {
+                recordAgentEvent({
+                  type: 'command_executed',
+                  description: `Executed command: ${tool.parameters.command}`,
+                  isMock: false,
+                  data: { command: tool.parameters.command, output: toolResult.output },
+                });
+                if (!toolResult.success) {
+                  recordAgentEvent({
+                    type: 'error_encountered',
+                    description: toolResult.error || 'Command execution failed',
+                    isMock: false,
+                    data: { message: toolResult.error, context: tool.parameters.command },
+                  });
+                }
+              } else if (tool.name === 'delete_file') {
+                recordAgentEvent({
+                  type: 'file_deleted',
+                  description: `Deleted file: ${tool.parameters.path}`,
+                  isMock: false,
+                  data: { path: tool.parameters.path },
                 });
               }
             }
@@ -223,13 +290,11 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
           setCoderIsStreaming(false);
           setCoderStatus('idle');
 
-          updateSharedContext({
-            currentExecutionStatus: 'idle',
-            lastActionSummary: `Completed task: "${userText.slice(0, 50)}"`,
-            featuresImplemented: [
-              ...sharedContext.featuresImplemented,
-              userText.slice(0, 45),
-            ],
+          recordAgentEvent({
+            type: 'task_completed',
+            description: `Completed task: "${userText.slice(0, 50)}"`,
+            isMock: false,
+            data: { taskName: userText.slice(0, 50) },
           });
         },
         onError: (err) => {
@@ -329,6 +394,37 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
             <span className="text-[10px] text-emerald-400 font-mono">● Ready</span>
           )}
         </div>
+
+        {/* Mock Mode Simulation Bar */}
+        {isMockMode && (
+          <div className="px-3 py-1.5 bg-amber-950/20 border-b border-amber-900/40 flex items-center justify-between text-xs flex-shrink-0 animate-in fade-in duration-150">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <span className="text-[11px] font-mono text-amber-300 font-semibold">Mock Mode</span>
+              <span className="text-[10px] text-[#8b949e] hidden sm:inline">(No API keys needed)</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => MockAgentSimulator.runFullScenario()}
+                className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-amber-600/30 hover:bg-amber-600/50 border border-amber-500/50 text-amber-200 text-[11px] font-medium transition-colors"
+                title="Simulate: Read files -> Create Login.tsx -> Update App.tsx -> TS2304 Error & Resolution -> Complete"
+              >
+                <Play className="w-3 h-3 fill-current text-amber-400" />
+                <span>Run Test Scenario</span>
+              </button>
+
+              <button
+                onClick={resetSharedSession}
+                className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] text-[#8b949e] hover:text-white text-[11px] transition-colors"
+                title="Reset session to clean baseline"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Workspace Body Area */}
         <div className="flex-1 overflow-hidden relative">

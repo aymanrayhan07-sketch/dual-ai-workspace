@@ -26,11 +26,15 @@ import {
   ShieldCheck,
   Cpu,
   Zap,
-  X
+  X,
+  Activity,
+  Eye
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { LLMClientService } from '../../services/llmClientService';
 import { SharedContextManager } from '../../services/sharedContextManager';
+import { SharedContextEngine } from '../../services/sharedContextEngine';
+import { MockResearchResponder } from '../../services/mockResearchResponder';
 import { EnhancedModelSelector } from '../chat/EnhancedModelSelector';
 import { MarkdownMessage } from '../chat/MarkdownMessage';
 import { RecommendationModal } from '../chat/RecommendationModal';
@@ -71,6 +75,10 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     setCoderInput,
     apiKeys,
     models,
+    isMockMode,
+    setIsDiagnosticsOpen,
+    updateDiagnostics,
+    diagnostics,
   } = useWorkspaceStore();
 
   const [recModalData, setRecModalData] = useState<{
@@ -221,14 +229,72 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
       providerUsed: researchProvider,
     });
 
+    // Construct the structured context payload across the bridge
+    const payload = SharedContextEngine.constructContextPayload(sharedContext, isMockMode);
+    const tokenEstimate = SharedContextEngine.estimateTokenCount(payload);
+
+    updateDiagnostics({
+      contextTransferStatus: 'transferring',
+      researchResponseStatus: 'waiting',
+      lastPayloadTransferred: payload,
+      lastPayloadMetadata: {
+        tokenCountEstimate: tokenEstimate,
+        filesCount: sharedContext.filesTouched.length,
+        errorsCount: sharedContext.errorsEncountered.length,
+        timestamp: Date.now(),
+      },
+    });
+
     const apiKey = apiKeys[researchProvider];
+
+    // MOCK MODE: Generate simulated response based on the actual payload
+    if (isMockMode || (!apiKey && isMockMode)) {
+      setResearchStatus('thinking');
+      updateDiagnostics({
+        contextTransferStatus: 'success',
+        researchResponseStatus: 'streaming',
+      });
+
+      addResearchMessage({
+        sender: 'assistant',
+        content: '',
+        modelUsed: `${researchModel} (Mock)`,
+        providerUsed: researchProvider,
+        isStreaming: true,
+      });
+      setResearchIsStreaming(true);
+
+      const responseText = MockResearchResponder.generateResponse(textToSend, sharedContext);
+      const words = responseText.split(' ');
+      let accumulatedText = '';
+
+      for (let i = 0; i < words.length; i++) {
+        accumulatedText += (i > 0 ? ' ' : '') + words[i];
+        updateLastResearchMessage(accumulatedText, true);
+        await new Promise((r) => setTimeout(r, 18));
+      }
+
+      updateLastResearchMessage(accumulatedText, false);
+      setResearchIsStreaming(false);
+      setResearchStatus('idle');
+
+      updateDiagnostics({
+        contextTransferStatus: 'success',
+        researchResponseStatus: 'completed',
+      });
+      return;
+    }
 
     if (!apiKey || !apiKey.trim()) {
       addResearchMessage({
         sender: 'assistant',
-        content: `**API Key Required for ${researchProvider.toUpperCase()}**\n\nPlease add your API key for **${researchProvider.toUpperCase()}** in **Settings** (top-right gear icon) to query the research assistant.`,
+        content: `**API Key Required for ${researchProvider.toUpperCase()}**\n\nPlease add your API key for **${researchProvider.toUpperCase()}** in **Settings** (top-right gear icon) or switch to **Mock Mode** using the top title bar.`,
         modelUsed: researchModel,
         providerUsed: researchProvider,
+      });
+      updateDiagnostics({
+        contextTransferStatus: 'failed',
+        researchResponseStatus: 'failed',
       });
       return;
     }
@@ -236,7 +302,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     setResearchStatus('thinking');
     abortControllerRef.current = new AbortController();
 
-    const contextBlock = SharedContextManager.generatePromptContextForResearch(sharedContext);
+    const contextBlock = SharedContextEngine.constructContextPayload(sharedContext, false);
     const systemPrompt = `You are the AI Research Assistant in Dual AI Workspace.
 Your role: Advise on architecture, examine code quality, answer programming questions, research solutions, and analyze what the Coding Agent has built.
 You have real-time access to the shared project context.
@@ -285,22 +351,13 @@ CRITICAL GUIDELINES:
           updateLastResearchMessage(accumulatedText, true);
         },
         onComplete: (fullText) => {
-          let recommendationPayload = undefined;
-          const recMatch = fullText.match(/\[RECOMMENDATION:\s*(.*?)\]([\s\S]*?)\[\/RECOMMENDATION\]/);
-          if (recMatch) {
-            const title = recMatch[1].trim();
-            const desc = recMatch[2].trim();
-            recommendationPayload = {
-              id: `rec-${Date.now()}`,
-              title,
-              description: desc,
-              status: 'suggested' as const,
-            };
-          }
-
           updateLastResearchMessage(fullText, false);
           setResearchIsStreaming(false);
           setResearchStatus('idle');
+          updateDiagnostics({
+            contextTransferStatus: 'success',
+            researchResponseStatus: 'completed',
+          });
         },
         onError: (err) => {
           if (err.name === 'AbortError') {
@@ -310,17 +367,25 @@ CRITICAL GUIDELINES:
           }
           setResearchIsStreaming(false);
           setResearchStatus('idle');
+          updateDiagnostics({
+            contextTransferStatus: 'failed',
+            researchResponseStatus: 'failed',
+          });
         },
       });
     } catch {
       setResearchIsStreaming(false);
       setResearchStatus('idle');
+      updateDiagnostics({
+        contextTransferStatus: 'failed',
+        researchResponseStatus: 'failed',
+      });
     }
   };
 
-  const handleQueryCodingAgent = () => {
-    const prompt = `Analyze what the coding agent has created in project "${sharedContext.projectName}".\n- Completed features: ${sharedContext.featuresImplemented.join(', ')}\n- Pending features: ${sharedContext.featuresPending.join(', ')}\n- Recent files touched: ${sharedContext.filesTouched.map(f => f.path).join(', ')}\nWhat should we improve next?`;
-    setResearchInput(prompt);
+  const handleAnalyzeCodingAgent = () => {
+    const prompt = `Analyze what the coding agent has created in project "${sharedContext.projectName}".`;
+    handleSend(prompt);
   };
 
   return (
@@ -414,13 +479,26 @@ CRITICAL GUIDELINES:
             />
           </div>
 
-          <button
-            onClick={handleQueryCodingAgent}
-            className="text-[10px] text-purple-400 hover:text-purple-300 font-mono flex items-center gap-1"
-          >
-            <span>Query Shared Context</span>
-            <ArrowRight className="w-3 h-3" />
-          </button>
+          {/* Action Buttons: Analyze Coding Agent & Inspect Payload */}
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={handleAnalyzeCodingAgent}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-medium text-[11px] shadow-sm transition-all group"
+              title="Retrieve latest shared context and ask Research Assistant to evaluate it"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-purple-200 group-hover:rotate-12 transition-transform" />
+              <span>Analyze Coding Agent</span>
+            </button>
+
+            <button
+              onClick={() => setIsDiagnosticsOpen(true)}
+              className="flex items-center gap-1 px-2 py-1 rounded bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] text-[11px] text-[#8b949e] hover:text-white transition-colors"
+              title="Inspect exact context payload transferred across the bridge"
+            >
+              <Eye className="w-3 h-3 text-cyan-400" />
+              <span className="font-mono">Payload</span>
+            </button>
+          </div>
         </div>
 
         {/* Conversation Stream Area */}

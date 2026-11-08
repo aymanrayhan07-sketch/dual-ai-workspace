@@ -13,13 +13,20 @@ import {
   Copy,
   Check,
   ListTodo,
-  Sparkles
+  Sparkles,
+  Activity
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { SharedContextManager } from '../../services/sharedContextManager';
 
 export const SharedContextInspector: React.FC = () => {
-  const { isContextInspectorOpen, setIsContextInspectorOpen, sharedContext, sendRecommendationToCoder } = useWorkspaceStore();
+  const { 
+    isContextInspectorOpen, 
+    setIsContextInspectorOpen, 
+    sharedContext, 
+    sendRecommendationToCoder,
+    setIsDiagnosticsOpen 
+  } = useWorkspaceStore();
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'distinction' | 'files' | 'recommendations'>('overview');
 
@@ -55,6 +62,18 @@ export const SharedContextInspector: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setIsContextInspectorOpen(false);
+                setIsDiagnosticsOpen(true);
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-blue-950/70 hover:bg-blue-900/80 text-blue-300 hover:text-white rounded border border-blue-800 transition-colors"
+              title="Open full telemetry and bridge diagnostics"
+            >
+              <Activity className="w-3.5 h-3.5 text-blue-400" />
+              <span className="text-[11px] font-mono">Bridge Diagnostics ↗</span>
+            </button>
+
             <button
               onClick={handleCopyMarkdown}
               className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-[#21262d] hover:bg-[#30363d] text-[#c9d1d9] hover:text-white rounded border border-[#30363d] transition-colors"
@@ -173,6 +192,44 @@ export const SharedContextInspector: React.FC = () => {
                   Updated: {new Date(sharedContext.updatedAt).toLocaleTimeString()}
                 </div>
               </div>
+
+              {/* Errors & Resolutions Section */}
+              {sharedContext.errorsEncountered.length > 0 && (
+                <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 space-y-2">
+                  <span className="text-[11px] font-mono uppercase text-[#8b949e] flex items-center gap-1.5">
+                    <AlertOctagon className="w-3.5 h-3.5 text-amber-400" />
+                    Errors Encountered &amp; Resolutions ({sharedContext.errorsEncountered.length})
+                  </span>
+                  <div className="space-y-1.5">
+                    {sharedContext.errorsEncountered.map((err) => (
+                      <div
+                        key={err.id}
+                        className={`p-2.5 rounded border text-xs font-mono ${
+                          err.resolved
+                            ? 'bg-emerald-950/20 border-emerald-900/50 text-[#c9d1d9]'
+                            : 'bg-rose-950/20 border-rose-900/50 text-rose-300'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-white">[{err.context}] {err.message}</span>
+                          <span className={`text-[9px] uppercase px-1.5 py-0.5 rounded border ${
+                            err.resolved
+                              ? 'bg-emerald-950 text-emerald-400 border-emerald-800'
+                              : 'bg-rose-950 text-rose-400 border-rose-800'
+                          }`}>
+                            {err.resolved ? 'RESOLVED' : 'ACTIVE'}
+                          </span>
+                        </div>
+                        {err.resolution && (
+                          <div className="text-[10px] text-emerald-400 mt-1">
+                            ✓ Resolution: {err.resolution}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Decisions */}
               <div className="bg-[#0d1117] border border-[#30363d] rounded-lg p-3.5 space-y-2">
