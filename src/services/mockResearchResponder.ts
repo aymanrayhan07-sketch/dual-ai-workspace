@@ -90,7 +90,7 @@ ${unresErrors.length > 0
     }
 
     // 3. General Fallback with Context
-    return `### Research Assistant (Mock Mode)
+    return `### Research Assistant (Scripted Demo Mode)
 
 Received query: "${prompt}"
 

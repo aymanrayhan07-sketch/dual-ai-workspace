@@ -201,9 +201,13 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     setIsAttachmentMenuOpen(false);
   };
 
-  const handleSend = async (overridePrompt?: string) => {
+  const handleSend = async (overridePrompt?: string, isExplicitAnalyze = false) => {
     let textToSend = (overridePrompt || researchInput).trim();
     if (!textToSend && attachedFiles.length === 0) return;
+
+    // Check if query is asking about the project or coding agent
+    const isProjectOrAgentQuery = isExplicitAnalyze ||
+      /\b(coding agent|agent|project|codebase|files touched|build error|implementation|what did the agent|shared context|what was built)\b/i.test(textToSend);
 
     if (webSearchEnabled) {
       textToSend = `[Web Search Active]\n${textToSend}`;
@@ -230,23 +234,25 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
       providerUsed: researchProvider,
     });
 
-    // Construct the structured context payload across the bridge
-    const payload = SharedContextEngine.constructContextPayload(sharedContext, isMockMode);
-    const tokenEstimate = SharedContextEngine.estimateTokenCount(payload);
+    // Construct the structured context payload only if relevant to project/agent
+    const payload = isProjectOrAgentQuery
+      ? SharedContextEngine.constructContextPayload(sharedContext, isMockMode)
+      : '';
+    const tokenEstimate = payload ? SharedContextEngine.estimateTokenCount(payload) : 0;
 
     updateDiagnostics({
-      contextTransferStatus: 'transferring',
+      contextTransferStatus: isProjectOrAgentQuery ? 'transferring' : 'idle',
       researchResponseStatus: 'waiting',
-      lastPayloadTransferred: payload,
+      lastPayloadTransferred: payload || (isProjectOrAgentQuery ? null : '(General query - project context not attached)'),
       lastPayloadMetadata: {
         tokenCountEstimate: tokenEstimate,
-        filesCount: sharedContext.filesTouched.length,
-        errorsCount: sharedContext.errorsEncountered.length,
+        filesCount: isProjectOrAgentQuery ? sharedContext.filesTouched.length : 0,
+        errorsCount: isProjectOrAgentQuery ? sharedContext.errorsEncountered.length : 0,
         timestamp: Date.now(),
       },
     });
 
-    // MOCK MODE: Generate simulated response based on the actual payload
+    // MOCK MODE: Generate simulated response based on the actual payload (Scripted Demo Mode)
     if (isMockMode) {
       setResearchStatus('thinking');
       updateDiagnostics({
@@ -257,7 +263,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
       addResearchMessage({
         sender: 'assistant',
         content: '',
-        modelUsed: `${researchModel} (Mock)`,
+        modelUsed: `${researchModel} (Scripted Demo Mode)`,
         providerUsed: researchProvider,
         isStreaming: true,
       });
@@ -302,24 +308,26 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     setResearchStatus('thinking');
     abortControllerRef.current = new AbortController();
 
-    const contextBlock = SharedContextEngine.constructContextPayload(sharedContext, false);
-    const systemPrompt = `You are the AI Research Assistant in Dual AI Workspace.
-Your role: Advise on architecture, examine code quality, answer programming questions, research solutions, and analyze what the Coding Agent has built.
-You have real-time access to the shared project context.
+    // General-purpose AI Assistant prompt; attach project background context ONLY when asked about the project/agent
+    const systemPrompt = isProjectOrAgentQuery
+      ? `You are a helpful, versatile, and highly capable general-purpose AI Assistant in Dual AI Workspace.
+You assist with any topic: general knowledge, software engineering, writing, analysis, research, and technical discussions.
+Maintain a natural, direct, concise, and helpful conversational tone. Respond in clear markdown format.
 
-${contextBlock}
+[PROJECT BACKGROUND CONTEXT]
+The user is working in an active development workspace. Use this background context if relevant to the question:
+${SharedContextEngine.constructContextPayload(sharedContext, false)}
+[/PROJECT BACKGROUND CONTEXT]
 
-CRITICAL GUIDELINES:
-- Always distinguish between:
-  1. What the user originally requested
-  2. What the coding agent actually implemented
-  3. What remains incomplete / pending
-  4. What research recommendations were previously suggested
-- Maintain a helpful, analytical, and direct developer-centric tone.
-- If proposing an actionable code modification or improvement for the Coding Agent to implement, conclude your response with a recommendation block:
+If formulating a concrete, actionable task for the Coding Agent to implement in this project, conclude your response with a recommendation block:
 [RECOMMENDATION: <Clear Short Title>]
 <Detailed implementation specification for the coding agent>
-[/RECOMMENDATION]`;
+[/RECOMMENDATION]`
+      : `You are a helpful, versatile, and highly capable general-purpose AI Assistant in Dual AI Workspace.
+You assist with any topic: general knowledge, software engineering, writing, analysis, research, and problem-solving.
+Maintain a natural, direct, concise, and helpful conversational tone. Respond in clear markdown format.
+
+When answering programming or technical questions, provide accurate, modern, production-ready code examples and explanations.`;
 
     // Transmit full multi-turn conversation history for contextual reasoning
     const historyMessages = researchMessages
@@ -387,7 +395,7 @@ CRITICAL GUIDELINES:
 
   const handleAnalyzeCodingAgent = () => {
     const prompt = `Analyze what the coding agent has created in project "${sharedContext.projectName}".`;
-    handleSend(prompt);
+    handleSend(prompt, true);
   };
 
   return (
