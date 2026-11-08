@@ -9,6 +9,36 @@ import {
 
 export class SharedContextEngine {
   /**
+   * Sanitizes and redacts any API keys, access tokens, or sensitive credentials
+   * so they are NEVER stored in the shared context or sent to the research LLM.
+   */
+  static redactSensitiveTokens(text: string): string {
+    if (!text) return text;
+    return text
+      .replace(/sk-ant-[a-zA-Z0-9_\-]+/g, '[REDACTED_API_KEY]')
+      .replace(/sk-proj-[a-zA-Z0-9_\-]+/g, '[REDACTED_API_KEY]')
+      .replace(/sk-or-v1-[a-zA-Z0-9_\-]+/g, '[REDACTED_API_KEY]')
+      .replace(/sk-[a-zA-Z0-9_\-]{15,}/g, '[REDACTED_API_KEY]')
+      .replace(/AIza[0-9A-Za-z\-_]{35}/g, '[REDACTED_API_KEY]')
+      .replace(/Bearer\s+[a-zA-Z0-9_\-\.]{15,}/gi, 'Bearer [REDACTED_TOKEN]');
+  }
+
+  private static sanitizeObjectData(data?: Record<string, any>): Record<string, any> | undefined {
+    if (!data) return undefined;
+    const sanitized: Record<string, any> = {};
+    for (const [k, v] of Object.entries(data)) {
+      if (typeof v === 'string') {
+        sanitized[k] = this.redactSensitiveTokens(v);
+      } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+        sanitized[k] = this.sanitizeObjectData(v);
+      } else {
+        sanitized[k] = v;
+      }
+    }
+    return sanitized;
+  }
+
+  /**
    * Processes an agent event (from either real tool calls or mock simulation)
    * through the unified shared context pipeline.
    */
@@ -27,14 +57,16 @@ export class SharedContextEngine {
   } {
     const timestamp = Date.now();
     const eventId = `evt-${timestamp}-${Math.random().toString(36).substring(2, 7)}`;
+    const safeDescription = this.redactSensitiveTokens(eventInput.description);
+    const safeData = this.sanitizeObjectData(eventInput.data);
     
     const newEvent: AgentEvent = {
       id: eventId,
       type: eventInput.type,
       timestamp,
-      description: eventInput.description,
+      description: safeDescription,
       isMock: eventInput.isMock,
-      data: eventInput.data,
+      data: safeData,
     };
 
     let filesTouched = [...currentContext.filesTouched];
@@ -188,7 +220,7 @@ export class SharedContextEngine {
       return `[${new Date(evt.timestamp).toLocaleTimeString()}] ${evt.type.toUpperCase()}: ${evt.description} (${evt.isMock ? 'SIMULATED' : 'LIVE'})`;
     }).join('\n');
 
-    return `<shared_project_context version="2.0">
+    const rawPayload = `<shared_project_context version="2.0">
 # DUAL AI SHARED CONTEXT BRIDGE PAYLOAD
 Mode: ${isMock ? 'MOCK MODE (Simulated Sandbox)' : 'REAL MODE (Live Project Operations)'}
 Timestamp: ${new Date().toISOString()}
@@ -219,6 +251,8 @@ ${context.keyDecisions.map((d) => `- ${d.decision} (Rationale: ${d.rationale})`)
 ## 6. RECENT AGENT EVENT STREAM (${(context.events || []).length} total events)
 ${recentEvents || '- No events recorded yet.'}
 </shared_project_context>`;
+
+    return this.redactSensitiveTokens(rawPayload);
   }
 
   /**

@@ -17,13 +17,7 @@ export class ProjectHistoryService {
     } catch (e) {
       console.warn('Failed to read recent projects:', e);
     }
-    return [
-      {
-        name: 'dual-ai-workspace',
-        path: 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace',
-        lastOpened: Date.now(),
-      },
-    ];
+    return [];
   }
 
   static addRecentProject(name: string, path: string): RecentProject[] {

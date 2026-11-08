@@ -14,6 +14,20 @@ export interface StreamOptions {
 }
 
 /**
+ * Sanitizes URLs, keys, and tokens from error messages or logs.
+ */
+function sanitizeSensitiveOutput(text: string): string {
+  if (!text) return text;
+  return text
+    .replace(/[?&]key=[^&\s]+/gi, '?key=[REDACTED]')
+    .replace(/sk-ant-[a-zA-Z0-9_\-]+/g, '[REDACTED_API_KEY]')
+    .replace(/sk-proj-[a-zA-Z0-9_\-]+/g, '[REDACTED_API_KEY]')
+    .replace(/sk-[a-zA-Z0-9_\-]{15,}/g, '[REDACTED_API_KEY]')
+    .replace(/AIza[0-9A-Za-z\-_]{35}/g, '[REDACTED_API_KEY]')
+    .replace(/Bearer\s+[a-zA-Z0-9_\-\.]{15,}/gi, 'Bearer [REDACTED_TOKEN]');
+}
+
+/**
  * Maps HTTP status codes, provider error payloads, and network failures
  * into clear, readable messages for developers.
  */
@@ -25,7 +39,9 @@ export function mapProviderError(
   rawStatusText: string
 ): string {
   const providerName = getProviderDisplayName(provider);
-  const errMsg = errorData?.error?.message || errorData?.message || '';
+  const rawErrMsg = errorData?.error?.message || errorData?.message || '';
+  const errMsg = sanitizeSensitiveOutput(rawErrMsg);
+  const statusText = sanitizeSensitiveOutput(rawStatusText || '');
 
   // 1. Check for specific quota/billing indicators in message body
   const isQuota = 
@@ -64,7 +80,7 @@ export function mapProviderError(
       if (errMsg) {
         return `${providerName} API Error (${status}): ${errMsg}`;
       }
-      return `${providerName} API Error (${status}): ${rawStatusText || 'Unexpected response'}`;
+      return `${providerName} API Error (${status}): ${statusText || 'Unexpected response'}`;
   }
 }
 
@@ -350,11 +366,15 @@ export class LLMProviderService {
       body.systemInstruction = { parts: [{ text: systemPrompt }] };
     }
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?key=${apiKey}&alt=sse`;
+    // Google Gemini streaming endpoint - pass API key via x-goog-api-key header (NEVER in URL)
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
 
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
       body: JSON.stringify(body),
       signal,
     });

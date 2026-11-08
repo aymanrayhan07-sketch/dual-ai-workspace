@@ -38,7 +38,7 @@ export class DesktopBridgeService {
     if (this.isElectron()) {
       return (window as any).desktopBridge.openDirectory();
     }
-    return prompt('Enter project path (Web Preview mode):', 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace');
+    return prompt('Enter project path (Web Preview mode):', './workspace');
   }
 
   static async exists(targetPath: string): Promise<boolean> {

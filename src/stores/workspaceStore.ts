@@ -143,7 +143,7 @@ interface WorkspaceState {
 const initialContext: SharedProjectContext = {
   projectId: 'proj-default',
   projectName: 'dual-ai-workspace',
-  rootPath: 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace',
+  rootPath: './workspace',
   projectObjective: 'Develop standalone dual AI desktop workspace with Coding Agent and Research Assistant connected via Shared Context',
   techStack: ['React 18', 'TypeScript', 'Tailwind CSS', 'Electron', 'Zustand', 'Vite', 'PrismJS'],
   userOriginalRequests: [
@@ -504,7 +504,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setIsQuickFileFinderOpen: (open) => set({ isQuickFileFinderOpen: open }),
 
   activeProjectName: 'dual-ai-workspace',
-  activeProjectPath: 'C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\dual-ai-workspace',
+  activeProjectPath: './workspace',
   setActiveProject: (name, path) => set((state) => ({
     activeProjectName: name,
     activeProjectPath: path,

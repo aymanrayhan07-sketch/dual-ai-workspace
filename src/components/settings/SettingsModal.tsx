@@ -76,9 +76,50 @@ export const SettingsModal: React.FC = () => {
     }));
   };
 
+  const validateKeyFormat = (provider: AIProvider, key: string): { valid: boolean; error?: string } => {
+    const trimmed = key.trim();
+    if (!trimmed) return { valid: false, error: 'Key cannot be empty' };
+
+    switch (provider) {
+      case 'anthropic':
+        if (!trimmed.startsWith('sk-ant-') || trimmed.length < 20) {
+          return { valid: false, error: 'Invalid Anthropic key format: Must start with "sk-ant-" and be at least 20 characters.' };
+        }
+        break;
+      case 'openai':
+        if (!trimmed.startsWith('sk-') || trimmed.length < 20) {
+          return { valid: false, error: 'Invalid OpenAI key format: Must start with "sk-" and be at least 20 characters.' };
+        }
+        break;
+      case 'gemini':
+        if (!trimmed.startsWith('AIza') || trimmed.length < 20) {
+          return { valid: false, error: 'Invalid Google Gemini key format: Must start with "AIza" and be at least 20 characters.' };
+        }
+        break;
+      case 'openrouter':
+        if (!trimmed.startsWith('sk-or-') || trimmed.length < 20) {
+          return { valid: false, error: 'Invalid OpenRouter key format: Must start with "sk-or-" and be at least 20 characters.' };
+        }
+        break;
+    }
+    return { valid: true };
+  };
+
   const handleSaveIndividualKey = async (provider: AIProvider) => {
     const key = inputKeys[provider];
     if (!key || !key.trim()) return;
+
+    const validation = validateKeyFormat(provider, key);
+    if (!validation.valid) {
+      setTestingStatus((prev) => ({
+        ...prev,
+        [provider]: {
+          testing: false,
+          result: { success: false, message: validation.error || 'Invalid key format' },
+        },
+      }));
+      return;
+    }
 
     await saveApiKey(provider, key);
     setInputKeys((prev) => ({ ...prev, [provider]: '' }));
@@ -96,9 +137,20 @@ export const SettingsModal: React.FC = () => {
   };
 
   const handleTestKey = async (provider: AIProvider) => {
-    // If user entered a key in the input field that is not saved yet, save it first
+    // If user entered a key in the input field that is not saved yet, save it first after validation
     const pendingKey = inputKeys[provider]?.trim();
     if (pendingKey) {
+      const validation = validateKeyFormat(provider, pendingKey);
+      if (!validation.valid) {
+        setTestingStatus((prev) => ({
+          ...prev,
+          [provider]: {
+            testing: false,
+            result: { success: false, message: validation.error || 'Invalid key format' },
+          },
+        }));
+        return;
+      }
       await saveApiKey(provider, pendingKey);
       setInputKeys((prev) => ({ ...prev, [provider]: '' }));
     }
@@ -128,11 +180,28 @@ export const SettingsModal: React.FC = () => {
   };
 
   const handleSaveAll = async () => {
+    let hasValidationError = false;
+
     for (const [prov, key] of Object.entries(inputKeys)) {
       if (key && key.trim()) {
-        await saveApiKey(prov as AIProvider, key);
+        const validation = validateKeyFormat(prov as AIProvider, key);
+        if (!validation.valid) {
+          hasValidationError = true;
+          setTestingStatus((prev) => ({
+            ...prev,
+            [prov as AIProvider]: {
+              testing: false,
+              result: { success: false, message: validation.error || 'Invalid key format' },
+            },
+          }));
+        } else {
+          await saveApiKey(prov as AIProvider, key);
+        }
       }
     }
+
+    if (hasValidationError) return;
+
     setInputKeys({
       anthropic: '',
       openai: '',

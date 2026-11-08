@@ -70,6 +70,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     setResearchIsStreaming,
     researchSessions,
     activeResearchSessionId,
+    createResearchSession,
     sharedContext,
     sendRecommendationToCoder,
     setCoderInput,
@@ -320,10 +321,13 @@ CRITICAL GUIDELINES:
 <Detailed implementation specification for the coding agent>
 [/RECOMMENDATION]`;
 
-    const historyMessages = researchMessages.slice(-6).map((m) => ({
-      role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
-      content: m.content,
-    }));
+    // Transmit full multi-turn conversation history for contextual reasoning
+    const historyMessages = researchMessages
+      .filter((m) => m.content && m.content.trim().length > 0 && !m.isStreaming)
+      .map((m) => ({
+        role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
+        content: m.content,
+      }));
     historyMessages.push({ role: 'user', content: textToSend });
 
     addResearchMessage({
@@ -405,9 +409,18 @@ CRITICAL GUIDELINES:
               <Menu className="w-4 h-4" />
             </button>
 
-            <span className="font-semibold text-white text-xs truncate max-w-[220px]">
+            <span className="font-semibold text-white text-xs truncate max-w-[200px]">
               {activeSession ? activeSession.title : 'Research Assistant'}
             </span>
+
+            <button
+              onClick={createResearchSession}
+              className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] text-white text-[11px] font-mono transition-colors border border-[#30363d] ml-1.5 flex-shrink-0"
+              title="Start a new conversation (clears current history)"
+            >
+              <Plus className="w-3 h-3 text-purple-400" />
+              <span>New Chat</span>
+            </button>
           </div>
 
           {/* Right: Share & More Menu */}

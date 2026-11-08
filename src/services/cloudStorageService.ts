@@ -23,9 +23,9 @@ export class CloudStorageService {
     } catch (e) {
       console.warn('Failed to read cloud config:', e);
     }
-    // Default placeholders
+    // Default disabled state (no credentials configured)
     return {
-      supabaseUrl: 'https://xyzcompany.supabase.co',
+      supabaseUrl: '',
       supabaseAnonKey: '',
     };
   }
