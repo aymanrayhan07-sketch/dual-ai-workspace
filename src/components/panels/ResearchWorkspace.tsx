@@ -467,25 +467,28 @@ When answering programming or technical questions, provide accurate, modern, pro
 
       {/* 2. Central Research Workspace Column */}
       <div className="flex-1 flex flex-col h-full overflow-hidden relative">
-        {/* Workspace Sub-Header matching Image 7 */}
-        <div className="h-11 px-3 bg-[#161b22] border-b border-[#30363d] flex items-center justify-between flex-shrink-0 select-none">
+        {/* Workspace Sub-Header */}
+        <div className="h-11 px-3.5 bg-[#0e0f16]/90 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between flex-shrink-0 select-none shadow-sm">
           {/* Left: Hamburger & Conversation Title */}
           <div className="flex items-center gap-2 truncate">
             <button
               onClick={() => setIsRightSidebarOpen(!isRightSidebarOpen)}
-              className="p-1 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
+              className="p-1.5 hover:bg-zinc-800/80 rounded-lg text-zinc-400 hover:text-white transition-colors"
               title="Toggle Navigation Sidebar"
             >
               <Menu className="w-4 h-4" />
             </button>
 
-            <span className="font-semibold text-white text-xs truncate max-w-[200px]">
-              {activeSession ? activeSession.title : 'Research Assistant'}
-            </span>
+            <div className="flex items-center gap-1.5 truncate">
+              <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_6px_rgba(192,132,252,0.8)]" />
+              <span className="font-medium text-white text-xs truncate max-w-[200px]">
+                {activeSession ? activeSession.title : 'Research Assistant'}
+              </span>
+            </div>
 
             <button
               onClick={createResearchSession}
-              className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] text-white text-[11px] font-mono transition-colors border border-[#30363d] ml-1.5 flex-shrink-0"
+              className="flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-purple-500/10 hover:bg-purple-500/20 text-purple-200 text-[11px] font-sans font-medium transition-colors border border-purple-500/30 ml-1.5 flex-shrink-0"
               title="Start a new conversation (clears current history)"
             >
               <Plus className="w-3 h-3 text-purple-400" />
@@ -500,7 +503,7 @@ When answering programming or technical questions, provide accurate, modern, pro
                 navigator.clipboard.writeText(window.location.href);
                 alert('Workspace link copied to clipboard!');
               }}
-              className="p-1.5 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
+              className="p-1.5 hover:bg-zinc-800/80 rounded-lg text-zinc-400 hover:text-white transition-colors"
               title="Share Conversation"
             >
               <Share2 className="w-3.5 h-3.5" />
@@ -509,7 +512,7 @@ When answering programming or technical questions, provide accurate, modern, pro
             <div className="relative">
               <button
                 onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
-                className="p-1.5 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
+                className="p-1.5 hover:bg-zinc-800/80 rounded-lg text-zinc-400 hover:text-white transition-colors"
               >
                 <MoreHorizontal className="w-3.5 h-3.5" />
               </button>
@@ -517,24 +520,24 @@ When answering programming or technical questions, provide accurate, modern, pro
               {isMoreMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-30" onClick={() => setIsMoreMenuOpen(false)} />
-                  <div className="absolute right-0 top-full mt-1 w-48 bg-[#161b22] border border-[#30363d] rounded-xl shadow-xl py-1 z-40 text-xs text-[#c9d1d9] space-y-0.5">
+                  <div className="absolute right-0 top-full mt-1.5 w-52 bg-[#12131a] border border-white/[0.1] rounded-2xl shadow-2xl py-1.5 z-40 text-xs text-zinc-300 space-y-0.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
                     <button
                       onClick={() => { onOpenContextInspector(); setIsMoreMenuOpen(false); }}
-                      className="w-full text-left px-3 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                      className="w-full text-left px-3 py-1.5 hover:bg-white/[0.06] flex items-center gap-2 transition-colors"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                       <span>Inspect Shared Context</span>
                     </button>
                     <button
                       onClick={() => { onOpenSettings(); setIsMoreMenuOpen(false); }}
-                      className="w-full text-left px-3 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                      className="w-full text-left px-3 py-1.5 hover:bg-white/[0.06] flex items-center gap-2 transition-colors"
                     >
                       <span>Settings</span>
                     </button>
-                    <div className="border-t border-[#21262d] my-1" />
+                    <div className="border-t border-white/[0.06] my-1" />
                     <button
                       onClick={() => { clearResearchMessages(); setIsMoreMenuOpen(false); }}
-                      className="w-full text-left px-3 py-1.5 hover:bg-[#21262d] text-rose-400"
+                      className="w-full text-left px-3 py-1.5 hover:bg-rose-500/10 text-rose-400 transition-colors"
                     >
                       Clear Conversation
                     </button>
@@ -546,9 +549,9 @@ When answering programming or technical questions, provide accurate, modern, pro
         </div>
 
         {/* Model Selector Bar */}
-        <div className="px-3 py-1.5 bg-[#0d1117] border-b border-[#21262d] flex items-center justify-between text-xs flex-shrink-0">
+        <div className="px-3.5 py-1.5 bg-[#0a0b10] border-b border-white/[0.06] flex items-center justify-between text-xs flex-shrink-0">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-[#8b949e] font-medium">Research Model:</span>
+            <span className="text-[11px] text-zinc-400 font-medium">Research Model:</span>
             <EnhancedModelSelector
               currentModelId={researchModel}
               currentProvider={researchProvider}
@@ -561,10 +564,10 @@ When answering programming or technical questions, provide accurate, modern, pro
           </div>
 
           {/* Action Buttons: Analyze Coding Agent & Inspect Payload */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-2">
             <button
               onClick={handleAnalyzeCodingAgent}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-medium text-[11px] shadow-sm transition-all group"
+              className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-medium text-[11px] shadow-sm shadow-purple-500/20 transition-all hover:scale-[1.02] active:scale-[0.98] group"
               title="Retrieve latest shared context and ask Research Assistant to evaluate it"
             >
               <Sparkles className="w-3.5 h-3.5 text-purple-200 group-hover:rotate-12 transition-transform" />
@@ -573,7 +576,7 @@ When answering programming or technical questions, provide accurate, modern, pro
 
             <button
               onClick={() => setIsDiagnosticsOpen(true)}
-              className="flex items-center gap-1 px-2 py-1 rounded bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] text-[11px] text-[#8b949e] hover:text-white transition-colors"
+              className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 border border-white/[0.08] text-[11px] text-zinc-300 hover:text-white transition-colors"
               title="Inspect exact context payload transferred across the bridge"
             >
               <Eye className="w-3 h-3 text-cyan-400" />
@@ -588,70 +591,173 @@ When answering programming or technical questions, provide accurate, modern, pro
           onScroll={handleScroll}
           className="flex-1 overflow-y-auto p-4 space-y-4"
         >
+          {/* Empty State / Welcome Screen when no messages */}
+          {researchMessages.length === 0 && (
+            <div className="h-full flex flex-col justify-center items-center max-w-lg mx-auto py-8 text-center space-y-6 animate-in fade-in duration-300">
+              <div className="space-y-2">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-500/20 to-indigo-500/20 border border-purple-500/30 flex items-center justify-center mx-auto shadow-lg shadow-purple-500/10">
+                  <Brain className="w-6 h-6 text-purple-400" />
+                </div>
+                <h3 className="text-base font-semibold text-white tracking-tight">
+                  Research &amp; Reasoning Assistant
+                </h3>
+                <p className="text-xs text-zinc-400 leading-relaxed max-w-md">
+                  High-level architectural advisory, deep code reviews, security audits, and real-time context synchronization with the Coding Agent.
+                </p>
+              </div>
+
+              {/* 4 Quick Action Starter Chips */}
+              <div className="grid grid-cols-2 gap-2.5 w-full text-left">
+                <button
+                  onClick={() => handleApplyTemplate(`Analyze the architecture of project "${sharedContext.projectName}". Assess component modularity, state management structure, and separation of concerns.`)}
+                  className="p-3 rounded-xl bg-[#12131a]/80 hover:bg-[#181924] border border-white/[0.08] hover:border-purple-500/40 transition-all text-xs group"
+                >
+                  <div className="flex items-center gap-2 font-medium text-white group-hover:text-purple-300 mb-1">
+                    <Cpu className="w-3.5 h-3.5 text-purple-400" />
+                    <span>Architecture Review</span>
+                  </div>
+                  <p className="text-[11px] text-zinc-400 line-clamp-2">
+                    Evaluate component modularity and separation of concerns
+                  </p>
+                </button>
+
+                <button
+                  onClick={() => handleApplyTemplate(`Perform a security audit on project "${sharedContext.projectName}". Check authentication flow, input validation, sensitive keys handling, and edge cases.`)}
+                  className="p-3 rounded-xl bg-[#12131a]/80 hover:bg-[#181924] border border-white/[0.08] hover:border-emerald-500/40 transition-all text-xs group"
+                >
+                  <div className="flex items-center gap-2 font-medium text-white group-hover:text-emerald-300 mb-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Security Audit</span>
+                  </div>
+                  <p className="text-[11px] text-zinc-400 line-clamp-2">
+                    Audit auth flow, API key isolation, and input sanitization
+                  </p>
+                </button>
+
+                <button
+                  onClick={() => handleApplyTemplate(`Review project "${sharedContext.projectName}" for performance bottlenecks, re-rendering issues, bundle size, and async execution efficiency.`)}
+                  className="p-3 rounded-xl bg-[#12131a]/80 hover:bg-[#181924] border border-white/[0.08] hover:border-amber-500/40 transition-all text-xs group"
+                >
+                  <div className="flex items-center gap-2 font-medium text-white group-hover:text-amber-300 mb-1">
+                    <Zap className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Performance Tuning</span>
+                  </div>
+                  <p className="text-[11px] text-zinc-400 line-clamp-2">
+                    Identify render bottlenecks, bundle size, and async patterns
+                  </p>
+                </button>
+
+                <button
+                  onClick={handleAnalyzeCodingAgent}
+                  className="p-3 rounded-xl bg-[#12131a]/80 hover:bg-[#181924] border border-white/[0.08] hover:border-indigo-500/40 transition-all text-xs group"
+                >
+                  <div className="flex items-center gap-2 font-medium text-white group-hover:text-indigo-300 mb-1">
+                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Sync with Coder</span>
+                  </div>
+                  <p className="text-[11px] text-zinc-400 line-clamp-2">
+                    Evaluate live files touched and errors in the Coding Agent
+                  </p>
+                </button>
+              </div>
+            </div>
+          )}
+
           {researchMessages.map((msg) => (
             <div key={msg.id} className="space-y-2">
               {msg.sender === 'user' ? (
-                /* User Message Card matching Image 7 */
-                <div className="bg-[#161b22] border border-[#30363d] rounded-2xl p-4 text-xs text-white leading-relaxed font-sans shadow-md space-y-2">
-                  <div className="flex items-center justify-between text-[11px] text-[#8b949e] border-b border-[#21262d] pb-1.5">
-                    <span className="font-medium text-[#c9d1d9]">{activeSession?.title || 'User Prompt'}</span>
+                /* User Message Card */
+                <div className="flex justify-end">
+                  <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-br from-indigo-950/60 via-purple-950/40 to-zinc-900 border border-purple-500/30 p-3.5 text-xs text-zinc-100 leading-relaxed font-sans shadow-md space-y-2">
+                    <div className="flex items-center justify-between text-[10px] text-purple-300/80 border-b border-purple-500/20 pb-1">
+                      <span className="font-medium text-purple-200">You</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => handleCopy(msg.id, msg.content)}
+                          className="hover:text-white transition-colors"
+                          title="Copy prompt"
+                        >
+                          {copiedId === msg.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setEditingMessageId(msg.id);
+                            setEditText(msg.content);
+                          }}
+                          className="hover:text-white transition-colors"
+                          title="Edit prompt"
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {editingMessageId === msg.id ? (
+                      <div className="space-y-2 pt-1">
+                        <textarea
+                          value={editText}
+                          onChange={(e) => setEditText(e.target.value)}
+                          rows={3}
+                          className="w-full bg-[#0a0b10] border border-purple-500 rounded-lg p-2 text-xs text-white focus:outline-none resize-none font-sans"
+                        />
+                        <div className="flex items-center justify-end gap-2 text-xs">
+                          <button
+                            onClick={() => setEditingMessageId(null)}
+                            className="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-md transition-colors"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={() => handleSend(editText)}
+                            className="px-3 py-1 bg-purple-600 text-white font-medium rounded-md hover:bg-purple-500 transition-colors shadow-sm"
+                          >
+                            Save &amp; Resubmit
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="whitespace-pre-wrap">{msg.content}</div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                /* Assistant Response Message */
+                <div className="bg-[#12131a] border border-white/[0.08] rounded-2xl p-4 space-y-3 text-xs text-zinc-200 leading-relaxed shadow-sm">
+                  <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
                     <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 rounded-md bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 font-bold text-xs">
+                        ✦
+                      </div>
+                      <span className="font-semibold text-white text-xs">Research Assistant</span>
+                      <span className="text-[10px] font-mono text-zinc-400 px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.08]">
+                        {msg.modelUsed || researchModel}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 text-zinc-400">
                       <button
                         onClick={() => handleCopy(msg.id, msg.content)}
-                        className="hover:text-white"
-                        title="Copy prompt"
+                        className="p-1 hover:text-white transition-colors"
+                        title="Copy response"
                       >
-                        {copiedId === msg.id ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                       </button>
                       <button
-                        onClick={() => {
-                          setEditingMessageId(msg.id);
-                          setEditText(msg.content);
-                        }}
-                        className="hover:text-white"
-                        title="Edit prompt"
+                        onClick={() => handleSend(researchMessages.slice(-2)[0]?.content || '')}
+                        className="p-1 hover:text-white transition-colors"
+                        title="Regenerate response"
                       >
-                        <Pencil className="w-3 h-3" />
+                        <RotateCw className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  {editingMessageId === msg.id ? (
-                    <div className="space-y-2 pt-1">
-                      <textarea
-                        value={editText}
-                        onChange={(e) => setEditText(e.target.value)}
-                        rows={3}
-                        className="w-full bg-[#0d1117] border border-purple-500 rounded p-2 text-xs text-white focus:outline-none resize-none font-sans"
-                      />
-                      <div className="flex items-center justify-end gap-2 text-xs">
-                        <button
-                          onClick={() => setEditingMessageId(null)}
-                          className="px-2.5 py-1 bg-[#21262d] hover:bg-[#30363d] rounded"
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          onClick={() => handleSend(editText)}
-                          className="px-3 py-1 bg-purple-600 text-white font-semibold rounded hover:bg-purple-500"
-                        >
-                          Save &amp; Resubmit
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="whitespace-pre-wrap">{msg.content}</div>
-                  )}
-                </div>
-              ) : (
-                /* Assistant Response Message */
-                <div className="bg-[#0d1117] border border-[#21262d] rounded-xl p-3.5 space-y-2.5 text-xs text-[#c9d1d9] leading-relaxed shadow-sm">
                   {/* Reasoning Chain Accordion */}
                   {(researchModel.includes('o3') || researchModel.includes('r1') || researchModel.includes('claude-3-7') || isDeepThinking) && (
-                    <div className="bg-[#161b22] border border-[#30363d] rounded-lg overflow-hidden mb-2">
+                    <div className="bg-[#090a0f] border border-white/[0.08] rounded-xl overflow-hidden mb-2">
                       <button
                         onClick={() => setExpandedReasoningId(expandedReasoningId === msg.id ? null : msg.id)}
-                        className="w-full px-3 py-1.5 flex items-center justify-between text-[11px] text-[#8b949e] hover:text-white transition-colors font-mono"
+                        className="w-full px-3 py-1.5 flex items-center justify-between text-[11px] text-zinc-400 hover:text-white transition-colors font-mono"
                       >
                         <span className="flex items-center gap-1.5">
                           <Brain className="w-3.5 h-3.5 text-purple-400" />
@@ -660,7 +766,7 @@ When answering programming or technical questions, provide accurate, modern, pro
                         {expandedReasoningId === msg.id ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </button>
                       {expandedReasoningId === msg.id && (
-                        <div className="px-3 pb-2 text-[10px] text-[#8b949e] border-t border-[#21262d] pt-2 space-y-1 font-mono">
+                        <div className="px-3 pb-2.5 text-[10px] text-zinc-400 border-t border-white/[0.06] pt-2 space-y-1 font-mono">
                           <p>1. Retrieved structured update from Coding Agent memory.</p>
                           <p>2. Evaluated architectural decisions and security constraints.</p>
                           <p>3. Formulated non-destructive recommendation.</p>
@@ -681,23 +787,23 @@ When answering programming or technical questions, provide accurate, modern, pro
                     if (!rec) return null;
 
                     return (
-                      <div className="mt-2.5 p-3 rounded-xl bg-purple-950/25 border border-purple-500/50 shadow-md space-y-2 font-sans animate-in fade-in duration-150">
+                      <div className="mt-3 p-3.5 rounded-xl bg-gradient-to-r from-purple-950/30 via-indigo-950/20 to-zinc-900/40 border border-purple-500/40 shadow-lg space-y-2.5 font-sans animate-in fade-in duration-150">
                         <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-2">
                             <Lightbulb className="w-4 h-4 text-purple-400" />
                             <span className="text-xs font-semibold text-white">Actionable Research Recommendation</span>
                           </div>
                           <span className={`text-[10px] font-mono px-2 py-0.5 rounded border uppercase font-medium ${
                             rec.status === 'approved' || rec.status === 'sent_to_coder'
-                              ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800'
-                              : 'bg-purple-900/50 text-purple-200 border-purple-700/60'
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                              : 'bg-purple-500/15 text-purple-200 border-purple-500/30'
                           }`}>
                             {rec.status === 'approved' || rec.status === 'sent_to_coder' ? 'Approved & Staged' : 'Suggested Action'}
                           </span>
                         </div>
 
-                        <div className="text-xs font-medium text-white">{rec.title}</div>
-                        <p className="text-[11px] text-[#8b949e] font-sans leading-relaxed">{rec.description}</p>
+                        <div className="text-xs font-semibold text-white">{rec.title}</div>
+                        <p className="text-[11px] text-zinc-300 font-sans leading-relaxed">{rec.description}</p>
 
                         <div className="pt-1 flex items-center justify-end">
                           <button
@@ -708,7 +814,7 @@ When answering programming or technical questions, provide accurate, modern, pro
                                 description: rec.description,
                               });
                             }}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-medium shadow transition-all hover:scale-[1.02] active:scale-[0.98]"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-medium shadow-md shadow-purple-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
                             title="Approve recommendation and transfer structured instruction to Coding Agent"
                           >
                             <span>Approve &amp; Send to Coding Agent</span>
@@ -718,30 +824,13 @@ When answering programming or technical questions, provide accurate, modern, pro
                       </div>
                     );
                   })()}
-
-                  <div className="flex items-center gap-2 pt-1 text-[#8b949e]">
-                    <button
-                      onClick={() => handleCopy(msg.id, msg.content)}
-                      className="p-1 hover:text-white transition-colors"
-                      title="Copy response"
-                    >
-                      {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    </button>
-                    <button
-                      onClick={() => handleSend(researchMessages.slice(-2)[0]?.content || '')}
-                      className="p-1 hover:text-white transition-colors"
-                      title="Regenerate response"
-                    >
-                      <RotateCw className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
                 </div>
               )}
             </div>
           ))}
 
           {researchStatus === 'thinking' && !researchIsStreaming && (
-            <div className="flex items-center gap-2 p-3 bg-[#161b22] rounded-xl text-xs text-purple-300 animate-pulse w-fit font-mono">
+            <div className="flex items-center gap-2 p-3 bg-[#12131a] border border-white/[0.08] rounded-xl text-xs text-purple-300 animate-pulse w-fit font-mono shadow-sm">
               <Brain className="w-4 h-4 animate-spin text-purple-400" />
               <span>Research assistant analyzing project context...</span>
             </div>
@@ -750,12 +839,12 @@ When answering programming or technical questions, provide accurate, modern, pro
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Floating Scroll to Bottom Arrow Button matching Image 7 */}
+        {/* Floating Scroll to Bottom Arrow Button */}
         {showScrollBottom && (
           <div className="absolute bottom-20 inset-x-0 flex justify-center pointer-events-none z-20">
             <button
               onClick={() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })}
-              className="w-8 h-8 rounded-full bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] flex items-center justify-center text-white shadow-xl transition-transform hover:scale-110 pointer-events-auto"
+              className="w-8 h-8 rounded-full bg-[#12131a] hover:bg-zinc-800 border border-white/[0.1] flex items-center justify-center text-white shadow-xl transition-transform hover:scale-110 pointer-events-auto"
               title="Scroll to bottom"
             >
               <ChevronDown className="w-4 h-4" />
@@ -763,17 +852,17 @@ When answering programming or technical questions, provide accurate, modern, pro
           </div>
         )}
 
-        {/* 3. Bottom Input Area matching Image 7 */}
-        <div className="p-3 bg-[#161b22] border-t border-[#30363d] flex-shrink-0 relative">
-          {/* Popover menu for the yellow-circled + button */}
+        {/* 3. Bottom Input Area with Floating Glass Design */}
+        <div className="p-3 bg-[#0a0b10] border-t border-white/[0.08] flex-shrink-0 relative">
+          {/* Popover menu for the + button */}
           {isAttachmentMenuOpen && (
             <>
               <div 
                 className="fixed inset-0 z-30" 
                 onClick={() => setIsAttachmentMenuOpen(false)} 
               />
-              <div className="absolute left-3 bottom-16 w-80 bg-[#161b22] border border-[#30363d] rounded-2xl shadow-2xl p-2.5 z-40 text-xs text-[#c9d1d9] space-y-2 animate-in fade-in zoom-in-95 duration-100">
-                <div className="px-2 py-1 text-[11px] font-semibold text-[#8b949e] border-b border-[#21262d] flex items-center justify-between">
+              <div className="absolute left-3 bottom-16 w-80 bg-[#12131a] border border-white/[0.1] rounded-2xl shadow-2xl p-3 z-40 text-xs text-zinc-300 space-y-2 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
+                <div className="px-2 py-1 text-[11px] font-semibold text-zinc-400 border-b border-white/[0.06] flex items-center justify-between">
                   <span>ATTACHMENTS &amp; QUICK TOOLS</span>
                   <button onClick={() => setIsAttachmentMenuOpen(false)} className="hover:text-white">
                     <X className="w-3.5 h-3.5" />
@@ -784,45 +873,45 @@ When answering programming or technical questions, provide accurate, modern, pro
                 <div className="space-y-0.5">
                   <button
                     onClick={() => fileInputRef.current?.click()}
-                    className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] rounded-lg flex items-center gap-2.5 transition-colors group"
+                    className="w-full text-left px-2.5 py-1.5 hover:bg-white/[0.06] rounded-xl flex items-center gap-2.5 transition-colors group"
                   >
                     <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 group-hover:bg-blue-500/20">
                       <FileText className="w-3.5 h-3.5" />
                     </div>
                     <div>
                       <div className="font-medium text-white">Attach File / Code</div>
-                      <div className="text-[10px] text-[#8b949e]">Upload source code, JSON, logs or markdown</div>
+                      <div className="text-[10px] text-zinc-500">Upload source code, JSON, logs or markdown</div>
                     </div>
                   </button>
 
                   <button
                     onClick={() => imageInputRef.current?.click()}
-                    className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] rounded-lg flex items-center gap-2.5 transition-colors group"
+                    className="w-full text-left px-2.5 py-1.5 hover:bg-white/[0.06] rounded-xl flex items-center gap-2.5 transition-colors group"
                   >
                     <div className="p-1.5 rounded-lg bg-purple-500/10 text-purple-400 group-hover:bg-purple-500/20">
                       <Image className="w-3.5 h-3.5" />
                     </div>
                     <div>
                       <div className="font-medium text-white">Attach Screenshot / Image</div>
-                      <div className="text-[10px] text-[#8b949e]">Upload UI designs or error screenshots</div>
+                      <div className="text-[10px] text-zinc-500">Upload UI designs or error screenshots</div>
                     </div>
                   </button>
                 </div>
 
-                <div className="border-t border-[#21262d] my-1" />
+                <div className="border-t border-white/[0.06] my-1" />
 
                 {/* Live Context & Web Tools */}
                 <div className="space-y-0.5">
                   <button
                     onClick={handleInjectSharedContext}
-                    className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] rounded-lg flex items-center gap-2.5 transition-colors group"
+                    className="w-full text-left px-2.5 py-1.5 hover:bg-white/[0.06] rounded-xl flex items-center gap-2.5 transition-colors group"
                   >
                     <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 group-hover:bg-emerald-500/20">
                       <Sparkles className="w-3.5 h-3.5" />
                     </div>
                     <div>
                       <div className="font-medium text-white">Inject Coding Agent Context</div>
-                      <div className="text-[10px] text-[#8b949e]">Pull touched files &amp; implemented tasks</div>
+                      <div className="text-[10px] text-zinc-500">Pull touched files &amp; implemented tasks</div>
                     </div>
                   </button>
 
@@ -831,7 +920,7 @@ When answering programming or technical questions, provide accurate, modern, pro
                       setWebSearchEnabled(!webSearchEnabled);
                       setIsAttachmentMenuOpen(false);
                     }}
-                    className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] rounded-lg flex items-center justify-between transition-colors group"
+                    className="w-full text-left px-2.5 py-1.5 hover:bg-white/[0.06] rounded-xl flex items-center justify-between transition-colors group"
                   >
                     <div className="flex items-center gap-2.5">
                       <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 group-hover:bg-cyan-500/20">
@@ -839,64 +928,64 @@ When answering programming or technical questions, provide accurate, modern, pro
                       </div>
                       <div>
                         <div className="font-medium text-white">Search the Web</div>
-                        <div className="text-[10px] text-[#8b949e]">Fetch latest docs &amp; answers</div>
+                        <div className="text-[10px] text-zinc-500">Fetch latest docs &amp; answers</div>
                       </div>
                     </div>
-                    <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${webSearchEnabled ? 'bg-cyan-950 text-cyan-300 border border-cyan-800' : 'bg-[#21262d] text-[#8b949e]'}`}>
+                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${webSearchEnabled ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'bg-zinc-800 text-zinc-500'}`}>
                       {webSearchEnabled ? 'ON' : 'OFF'}
                     </span>
                   </button>
                 </div>
 
-                <div className="border-t border-[#21262d] my-1" />
+                <div className="border-t border-white/[0.06] my-1" />
 
                 {/* Analysis Templates */}
-                <div className="px-2 pt-0.5 text-[10px] font-semibold text-[#8b949e] uppercase tracking-wider">
+                <div className="px-2 pt-0.5 text-[10px] font-semibold text-zinc-500 uppercase tracking-wider">
                   Quick Analysis Templates
                 </div>
-                <div className="grid grid-cols-2 gap-1 pt-1">
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
                   <button
                     onClick={() => handleApplyTemplate(`Analyze the architecture of project "${sharedContext.projectName}". Assess component modularity, state management structure, and separation of concerns.`)}
-                    className="p-1.5 hover:bg-[#21262d] rounded-lg text-left border border-[#21262d] hover:border-[#30363d] transition-colors"
+                    className="p-2 hover:bg-white/[0.06] rounded-xl text-left border border-white/[0.06] hover:border-white/[0.12] transition-colors"
                   >
-                    <div className="flex items-center gap-1 text-white font-medium text-[11px]">
-                      <Cpu className="w-3 h-3 text-indigo-400" />
+                    <div className="flex items-center gap-1.5 text-white font-medium text-[11px]">
+                      <Cpu className="w-3.5 h-3.5 text-indigo-400" />
                       <span>Architecture</span>
                     </div>
-                    <div className="text-[10px] text-[#8b949e] truncate">Modularity &amp; stack review</div>
+                    <div className="text-[10px] text-zinc-500 truncate">Modularity &amp; stack review</div>
                   </button>
 
                   <button
                     onClick={() => handleApplyTemplate(`Perform a security audit on project "${sharedContext.projectName}". Check authentication flow, input validation, sensitive keys handling, and edge cases.`)}
-                    className="p-1.5 hover:bg-[#21262d] rounded-lg text-left border border-[#21262d] hover:border-[#30363d] transition-colors"
+                    className="p-2 hover:bg-white/[0.06] rounded-xl text-left border border-white/[0.06] hover:border-white/[0.12] transition-colors"
                   >
-                    <div className="flex items-center gap-1 text-white font-medium text-[11px]">
-                      <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                    <div className="flex items-center gap-1.5 text-white font-medium text-[11px]">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                       <span>Security Audit</span>
                     </div>
-                    <div className="text-[10px] text-[#8b949e] truncate">Auth &amp; vulnerability check</div>
+                    <div className="text-[10px] text-zinc-500 truncate">Auth &amp; vulnerability check</div>
                   </button>
 
                   <button
                     onClick={() => handleApplyTemplate(`Review project "${sharedContext.projectName}" for performance bottlenecks, re-rendering issues, bundle size, and async execution efficiency.`)}
-                    className="p-1.5 hover:bg-[#21262d] rounded-lg text-left border border-[#21262d] hover:border-[#30363d] transition-colors"
+                    className="p-2 hover:bg-white/[0.06] rounded-xl text-left border border-white/[0.06] hover:border-white/[0.12] transition-colors"
                   >
-                    <div className="flex items-center gap-1 text-white font-medium text-[11px]">
-                      <Zap className="w-3 h-3 text-amber-400" />
+                    <div className="flex items-center gap-1.5 text-white font-medium text-[11px]">
+                      <Zap className="w-3.5 h-3.5 text-amber-400" />
                       <span>Performance</span>
                     </div>
-                    <div className="text-[10px] text-[#8b949e] truncate">Speed &amp; bundle sizing</div>
+                    <div className="text-[10px] text-zinc-500 truncate">Speed &amp; bundle sizing</div>
                   </button>
 
                   <button
                     onClick={() => handleApplyTemplate(`Draft a unit and integration test strategy for the components in "${sharedContext.projectName}", covering edge cases and failure modes.`)}
-                    className="p-1.5 hover:bg-[#21262d] rounded-lg text-left border border-[#21262d] hover:border-[#30363d] transition-colors"
+                    className="p-2 hover:bg-white/[0.06] rounded-xl text-left border border-white/[0.06] hover:border-white/[0.12] transition-colors"
                   >
-                    <div className="flex items-center gap-1 text-white font-medium text-[11px]">
-                      <Paperclip className="w-3 h-3 text-purple-400" />
+                    <div className="flex items-center gap-1.5 text-white font-medium text-[11px]">
+                      <Paperclip className="w-3.5 h-3.5 text-purple-400" />
                       <span>Test Specs</span>
                     </div>
-                    <div className="text-[10px] text-[#8b949e] truncate">Unit &amp; E2E scenarios</div>
+                    <div className="text-[10px] text-zinc-500 truncate">Unit &amp; E2E scenarios</div>
                   </button>
                 </div>
               </div>
@@ -919,12 +1008,12 @@ When answering programming or technical questions, provide accurate, modern, pro
             accept="image/*"
           />
 
-          <div className="rounded-2xl border border-[#30363d] bg-[#0d1117] focus-within:border-purple-500 transition-colors p-2 shadow-lg space-y-2">
+          <div className="rounded-2xl border border-white/[0.1] bg-[#12131a]/95 focus-within:border-purple-500/70 focus-within:ring-1 focus-within:ring-purple-500/30 transition-all p-3 shadow-2xl backdrop-blur-xl space-y-2">
             {/* Active Attachment Chips Bar */}
             {(attachedFiles.length > 0 || webSearchEnabled) && (
               <div className="flex flex-wrap items-center gap-1.5 px-1 pt-0.5">
                 {webSearchEnabled && (
-                  <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-800 text-[10px] text-cyan-300">
+                  <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-[10px] text-cyan-300">
                     <Globe className="w-3 h-3 text-cyan-400" />
                     <span>Web Search Active</span>
                     <button
@@ -938,7 +1027,7 @@ When answering programming or technical questions, provide accurate, modern, pro
                 {attachedFiles.map((file) => (
                   <span
                     key={file.id}
-                    className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#161b22] border border-[#30363d] text-[10px] text-[#c9d1d9]"
+                    className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-800/80 border border-white/[0.08] text-[10px] text-zinc-200"
                   >
                     {file.type === 'image' ? (
                       <Image className="w-3 h-3 text-purple-400" />
@@ -946,7 +1035,7 @@ When answering programming or technical questions, provide accurate, modern, pro
                       <FileText className="w-3 h-3 text-blue-400" />
                     )}
                     <span className="font-medium text-white truncate max-w-[120px]">{file.name}</span>
-                    <span className="text-[9px] text-[#8b949e]">({file.size})</span>
+                    <span className="text-[9px] text-zinc-500">({file.size})</span>
                     <button
                       onClick={() => removeAttachment(file.id)}
                       className="hover:text-white ml-0.5"
@@ -965,7 +1054,7 @@ When answering programming or technical questions, provide accurate, modern, pro
                 className={`p-1.5 rounded-full transition-colors ${
                   isAttachmentMenuOpen 
                     ? 'bg-purple-600 text-white' 
-                    : 'hover:bg-[#21262d] text-[#8b949e] hover:text-white'
+                    : 'hover:bg-white/[0.06] text-zinc-400 hover:text-white'
                 }`}
                 title="Attachments, Tools &amp; Analysis Templates"
               >
@@ -985,18 +1074,18 @@ When answering programming or technical questions, provide accurate, modern, pro
                   }
                 }}
                 placeholder="Ask Research Assistant, attach code, or query shared context..."
-                className="w-full bg-transparent text-xs text-white placeholder-[#8b949e] resize-none focus:outline-none font-sans py-1 max-h-28"
+                className="w-full bg-transparent text-xs text-white placeholder-zinc-500 resize-none focus:outline-none font-sans py-1 max-h-28"
               />
 
               {/* Controls: Think button, Mic, Voice Waves, Send */}
               <div className="flex items-center gap-2 flex-shrink-0">
-                {/* Think Button matching Images 2 & 7 */}
+                {/* Think Button */}
                 <button
                   onClick={() => setIsDeepThinking(!isDeepThinking)}
-                  className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
                     isDeepThinking
-                      ? 'bg-purple-600/30 text-purple-300 border border-purple-500/50'
-                      : 'hover:bg-[#21262d] text-[#8b949e] hover:text-white'
+                      ? 'bg-purple-600/30 text-purple-200 border border-purple-500/50 shadow-[0_0_8px_rgba(168,85,247,0.4)]'
+                      : 'hover:bg-white/[0.06] text-zinc-400 hover:text-white'
                   }`}
                   title="Toggle Deep Reasoning Analysis"
                 >
@@ -1005,7 +1094,7 @@ When answering programming or technical questions, provide accurate, modern, pro
                 </button>
 
                 <button
-                  className="p-1 hover:bg-[#21262d] rounded-full text-[#8b949e] hover:text-white transition-colors"
+                  className="p-1 hover:bg-white/[0.06] rounded-full text-zinc-400 hover:text-white transition-colors"
                   title="Voice Input"
                 >
                   <Mic className="w-4 h-4" />
@@ -1014,7 +1103,7 @@ When answering programming or technical questions, provide accurate, modern, pro
                 {researchIsStreaming ? (
                   <button
                     onClick={() => abortControllerRef.current?.abort()}
-                    className="w-7 h-7 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center transition-colors shadow-sm"
+                    className="w-7 h-7 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center transition-colors shadow-sm shadow-rose-500/20"
                     title="Stop Response"
                   >
                     <Square className="w-3 h-3 fill-current" />
@@ -1023,18 +1112,18 @@ When answering programming or technical questions, provide accurate, modern, pro
                   <button
                     onClick={() => handleSend()}
                     disabled={researchStatus !== 'idle'}
-                    className="w-7 h-7 rounded-full bg-purple-600 hover:bg-purple-500 text-white flex items-center justify-center transition-colors shadow-sm"
+                    className="w-7 h-7 rounded-full bg-purple-600 hover:bg-purple-500 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 shadow-md shadow-purple-500/30"
                     title="Send Prompt"
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
                 ) : (
-                  /* Signature Voice Sound Wave Mode Button matching Images 2 & 7 */
+                  /* Signature Voice Sound Wave Mode Button */
                   <button
                     onClick={() => {
                       alert('Voice conversation mode ready.');
                     }}
-                    className="w-7 h-7 rounded-full bg-[#1b5cb8] hover:bg-[#2069ce] text-white flex items-center justify-center transition-colors shadow-sm"
+                    className="w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 shadow-md shadow-indigo-500/30"
                     title="Voice Mode"
                   >
                     <div className="flex items-center gap-0.5">

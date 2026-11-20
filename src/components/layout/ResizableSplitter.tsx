@@ -41,14 +41,26 @@ export const ResizableSplitter: React.FC = () => {
     <div
       onMouseDown={handleMouseDown}
       onDoubleClick={handleDoubleClick}
-      title="Drag to resize Antigravity and ChatGPT windows (Double click to center 50/50)"
-      className={`relative w-1.5 group cursor-col-resize select-none flex items-center justify-center transition-colors z-30 ${
-        isDragging ? 'bg-[#3b82f6]' : 'bg-[#000000] hover:bg-[#383a3e]'
-      } border-x border-[#1a1a1a] shadow-md`}
+      title="Drag to resize panels (Double-click to reset 50/50)"
+      className="relative w-2.5 -mx-1 group cursor-col-resize select-none flex items-center justify-center z-30 transition-colors"
     >
-      <div className={`w-0.5 h-6 rounded-full transition-opacity ${
-        isDragging ? 'opacity-100 bg-white' : 'opacity-30 group-hover:opacity-100 bg-[#71767b]'
-      }`} />
+      {/* 1px hairline divider with dynamic glow */}
+      <div
+        className={`w-[1px] h-full transition-colors duration-150 ${
+          isDragging
+            ? 'bg-indigo-500 shadow-[0_0_10px_rgba(99,102,241,0.8)]'
+            : 'bg-white/[0.08] group-hover:bg-zinc-600'
+        }`}
+      />
+
+      {/* Modern Center Pill Grip */}
+      <div
+        className={`absolute w-1 rounded-full transition-all duration-150 flex items-center justify-center ${
+          isDragging
+            ? 'h-10 bg-indigo-400 shadow-[0_0_12px_rgba(129,140,248,0.9)] scale-110'
+            : 'h-6 bg-zinc-700/80 group-hover:h-9 group-hover:bg-zinc-400'
+        }`}
+      />
     </div>
   );
 };

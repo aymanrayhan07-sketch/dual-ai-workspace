@@ -40,22 +40,22 @@ export const SharedContextInspector: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 select-none">
-      <div className="bg-[#161b22] border border-[#30363d] rounded-xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 select-none animate-in fade-in duration-150">
+      <div className="bg-[#12131a] border border-white/[0.1] rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-150">
         {/* Modal Header */}
-        <div className="px-5 py-3.5 border-b border-[#21262d] flex items-center justify-between bg-[#0d1117]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-indigo-950 border border-indigo-700/60 flex items-center justify-center">
+        <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#0c0d12]">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center shadow-md shadow-indigo-500/10">
               <Share2 className="w-4 h-4 text-indigo-400" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-white flex items-center gap-2 tracking-tight">
                 Shared Project Context Manager
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
                   BIDIRECTIONAL NEXUS
                 </span>
               </h2>
-              <p className="text-[11px] text-[#8b949e]">
+              <p className="text-[11px] text-zinc-400">
                 Connects Coding Agent (Left) and Research Assistant (Right) without full chat bloat
               </p>
             </div>
@@ -67,16 +67,16 @@ export const SharedContextInspector: React.FC = () => {
                 setIsContextInspectorOpen(false);
                 setIsDiagnosticsOpen(true);
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-blue-950/70 hover:bg-blue-900/80 text-blue-300 hover:text-white rounded border border-blue-800 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1 text-xs bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 hover:text-white rounded-xl border border-indigo-500/30 transition-all font-medium"
               title="Open full telemetry and bridge diagnostics"
             >
-              <Activity className="w-3.5 h-3.5 text-blue-400" />
+              <Activity className="w-3.5 h-3.5 text-indigo-400" />
               <span className="text-[11px] font-mono">Bridge Diagnostics ↗</span>
             </button>
 
             <button
               onClick={handleCopyMarkdown}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs bg-[#21262d] hover:bg-[#30363d] text-[#c9d1d9] hover:text-white rounded border border-[#30363d] transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1 text-xs bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300 hover:text-white rounded-xl border border-white/[0.08] transition-all"
               title="Copy complete context report as Markdown"
             >
               {copied ? (

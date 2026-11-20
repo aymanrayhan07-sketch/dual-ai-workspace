@@ -349,14 +349,14 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
   };
 
   return (
-    <div className="flex h-full w-full bg-[#0d1117] text-[#c9d1d9] overflow-hidden select-none font-sans relative">
+    <div className="flex h-full w-full bg-[#0c0d12] text-zinc-200 overflow-hidden select-none font-sans relative">
       {/* 1. In-Panel Navigation Sidebar (Collapsible) */}
       <CodingAgentSidebar onOpenSettings={onOpenSettings} />
 
       {/* 2. Central Agent Workspace Column */}
       <div className="flex-1 flex flex-col h-full min-w-[280px] overflow-hidden relative">
         {/* Workspace Sub-Header */}
-        <div className="h-11 px-3 bg-[#161b22] border-b border-[#30363d] flex items-center justify-between flex-shrink-0 select-none">
+        <div className="h-11 px-3.5 bg-[#0e0f16]/90 backdrop-blur-md border-b border-white/[0.08] flex items-center justify-between flex-shrink-0 select-none shadow-sm">
           {/* Left: Hamburger & Conversation Title */}
           <div className="flex items-center gap-2 truncate">
             <button
@@ -366,22 +366,25 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                 }
                 setIsLeftSidebarOpen(!isLeftSidebarOpen);
               }}
-              className="p-1 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
+              className="p-1.5 hover:bg-zinc-800/80 rounded-lg text-zinc-400 hover:text-white transition-colors"
               title="Toggle Navigation Sidebar"
             >
               <Menu className="w-4 h-4" />
             </button>
 
-            <span className="font-semibold text-white text-xs truncate max-w-[200px]">
-              {activeSession ? activeSession.title : 'Coding Agent'}
-            </span>
+            <div className="flex items-center gap-1.5 truncate">
+              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+              <span className="font-medium text-white text-xs truncate max-w-[200px]">
+                {activeSession ? activeSession.title : 'Coding Agent'}
+              </span>
+            </div>
           </div>
 
           {/* Right: Quick Search & Tool Panel Toggle */}
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setIsQuickFileFinderOpen(true)}
-              className="p-1.5 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
+              className="p-1.5 hover:bg-zinc-800/80 rounded-lg text-zinc-400 hover:text-white transition-colors"
               title="Quick File Finder (Ctrl+P)"
             >
               <Search className="w-3.5 h-3.5" />
@@ -394,10 +397,10 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                 }
                 setIsLeftUtilityOpen(!isLeftUtilityOpen);
               }}
-              className={`p-1.5 rounded transition-colors ${
+              className={`p-1.5 rounded-lg transition-colors ${
                 isLeftUtilityOpen
-                  ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
-                  : 'hover:bg-[#21262d] text-[#8b949e] hover:text-white'
+                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                  : 'hover:bg-zinc-800/80 text-zinc-400 hover:text-white'
               }`}
               title="Toggle Tool Panel (Review, Files, Terminal, Browser)"
             >
@@ -407,9 +410,9 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
         </div>
 
         {/* Model Selector Bar */}
-        <div className="px-3 py-1.5 bg-[#0d1117] border-b border-[#21262d] flex items-center justify-between text-xs flex-shrink-0">
+        <div className="px-3.5 py-1.5 bg-[#0a0b10] border-b border-white/[0.06] flex items-center justify-between text-xs flex-shrink-0">
           <div className="flex items-center gap-2">
-            <span className="text-[11px] text-[#8b949e] font-medium">Coding Model:</span>
+            <span className="text-[11px] text-zinc-400 font-medium">Coding Model:</span>
             <EnhancedModelSelector
               currentModelId={coderModel}
               currentProvider={coderProvider}
@@ -422,27 +425,29 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
           </div>
 
           {coderStatus !== 'idle' ? (
-            <span className="text-[10px] text-blue-400 animate-pulse font-mono flex items-center gap-1">
-              <Cpu className="w-3 h-3 animate-spin" /> {coderStatus.replace('_', ' ')}...
+            <span className="text-[10px] text-cyan-400 animate-pulse font-mono flex items-center gap-1 bg-cyan-950/40 border border-cyan-800/50 px-2 py-0.5 rounded-full">
+              <Cpu className="w-3 h-3 animate-spin text-cyan-400" /> {coderStatus.replace('_', ' ')}...
             </span>
           ) : (
-            <span className="text-[10px] text-emerald-400 font-mono">● Ready</span>
+            <span className="text-[10px] text-emerald-400 font-mono bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+              ● Ready
+            </span>
           )}
         </div>
 
         {/* Mock Mode Simulation Bar */}
         {isMockMode && (
-          <div className="px-3 py-1.5 bg-amber-950/20 border-b border-amber-900/40 flex items-center justify-between text-xs flex-shrink-0 animate-in fade-in duration-150">
+          <div className="px-3.5 py-1.5 bg-amber-950/25 border-b border-amber-500/20 flex items-center justify-between text-xs flex-shrink-0 animate-in fade-in duration-150">
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-              <span className="text-[11px] font-mono text-amber-300 font-semibold">Mock Mode</span>
-              <span className="text-[10px] text-[#8b949e] hidden sm:inline">(No API keys needed)</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.8)]" />
+              <span className="text-[11px] font-mono text-amber-300 font-medium">Mock Mode</span>
+              <span className="text-[10px] text-zinc-400 hidden sm:inline">(Simulated bridge; no API keys needed)</span>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 onClick={() => MockAgentSimulator.runFullScenario()}
-                className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-amber-600/30 hover:bg-amber-600/50 border border-amber-500/50 text-amber-200 text-[11px] font-medium transition-colors"
+                className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-[11px] font-medium transition-colors shadow-sm"
                 title="Simulate: Read files -> Create Login.tsx -> Update App.tsx -> TS2304 Error & Resolution -> Complete"
               >
                 <Play className="w-3 h-3 fill-current text-amber-400" />
@@ -451,7 +456,7 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
 
               <button
                 onClick={resetSharedSession}
-                className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#21262d] hover:bg-[#30363d] text-[#8b949e] hover:text-white text-[11px] transition-colors"
+                className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white text-[11px] transition-colors border border-white/[0.06]"
                 title="Reset session to clean baseline"
               >
                 <RotateCcw className="w-3 h-3" />
@@ -463,17 +468,17 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
 
         {/* LLM Test Mode Advisory Bar */}
         {workspaceMode === 'llm_test' && (
-          <div className="px-3 py-1.5 bg-blue-950/25 border-b border-blue-900/40 flex items-center justify-between text-xs flex-shrink-0 animate-in fade-in duration-150">
+          <div className="px-3.5 py-1.5 bg-blue-950/25 border-b border-blue-500/20 flex items-center justify-between text-xs flex-shrink-0 animate-in fade-in duration-150">
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-              <span className="text-[11px] font-mono text-blue-300 font-semibold">LLM Test Mode</span>
-              <span className="text-[10px] text-[#8b949e] hidden sm:inline">(Conversational code testing & advisory; filesystem tools paused)</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse shadow-[0_0_6px_rgba(96,165,250,0.8)]" />
+              <span className="text-[11px] font-mono text-blue-300 font-medium">LLM Test Mode</span>
+              <span className="text-[10px] text-zinc-400 hidden sm:inline">(Conversational advisory; tool actions paused)</span>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setWorkspaceMode('full_integration')}
-                className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-blue-600/30 hover:bg-blue-600/50 border border-blue-500/50 text-blue-200 text-[11px] font-medium transition-colors"
+                className="flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-200 text-[11px] font-medium transition-colors shadow-sm"
                 title="Switch to Full Integration Mode with autonomous file and command tools"
               >
                 <span>Enable Autonomous Tools ↗</span>
@@ -486,21 +491,13 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
         <div className="flex-1 overflow-hidden relative">
           {coderViewMode === 'chat' && (
             <div className="h-full overflow-y-auto p-4 space-y-4">
-              {/* Structured Summary Header Card */}
-              <div className="bg-[#161b22] border border-[#30363d] rounded-2xl p-4 space-y-3 shadow-md">
-                <div className="text-sm font-semibold text-white">
-                  {activeSession?.title || 'Dual AI Workspace Architecture'}
-                </div>
-                <p className="text-xs text-[#8b949e] leading-relaxed">
-                  {sharedContext.projectObjective}
-                </p>
-
-                {/* Structured Changes Badge matching reference */}
-                <div className="flex items-center justify-between pt-1">
-                  <div className="flex items-center gap-2 text-xs font-mono">
-                    <span className="text-[#c9d1d9]">{sharedContext.filesTouched.length} files changed</span>
-                    <span className="text-emerald-400 font-semibold">+2350</span>
-                    <span className="text-rose-400 font-semibold">-241</span>
+              {/* Telemetry Status Bar if files are touched */}
+              {sharedContext.filesTouched.length > 0 && (
+                <div className="bg-[#12131a] border border-white/[0.08] rounded-xl p-3 flex items-center justify-between shadow-sm animate-in fade-in duration-150">
+                  <div className="flex items-center gap-2.5 text-xs">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                    <span className="font-medium text-white font-mono">{sharedContext.filesTouched.length} files modified</span>
+                    <span className="text-zinc-500 font-sans">in current workspace session</span>
                   </div>
 
                   <button
@@ -508,49 +505,146 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                       setCoderViewMode('files');
                       setIsLeftUtilityOpen(true);
                     }}
-                    className="flex items-center gap-1.5 px-3 py-1 bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] rounded-md text-xs font-medium text-white transition-colors"
+                    className="flex items-center gap-1 px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 border border-white/[0.08] rounded-md text-xs font-medium text-white transition-colors"
                   >
-                    <span>Review</span>
+                    <span>Inspect Files</span>
                     <ChevronRight className="w-3 h-3" />
                   </button>
                 </div>
-              </div>
+              )}
+
+              {/* Empty State / Welcome Screen when no messages */}
+              {coderMessages.length === 0 && (
+                <div className="h-full flex flex-col justify-center items-center max-w-lg mx-auto py-8 text-center space-y-6 animate-in fade-in duration-300">
+                  <div className="space-y-2">
+                    <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500/20 to-blue-500/20 border border-cyan-500/30 flex items-center justify-center mx-auto shadow-lg shadow-cyan-500/10">
+                      <Sparkles className="w-6 h-6 text-cyan-400" />
+                    </div>
+                    <h3 className="text-base font-semibold text-white tracking-tight">
+                      Antigravity AI Coding Agent
+                    </h3>
+                    <p className="text-xs text-zinc-400 leading-relaxed max-w-md">
+                      Autonomous software development agent equipped with local filesystem tools, terminal execution, and real-time synchronization with the Research Assistant.
+                    </p>
+                  </div>
+
+                  {/* 4 Quick Action Starter Chips */}
+                  <div className="grid grid-cols-2 gap-2.5 w-full text-left">
+                    <button
+                      onClick={() => setCoderInput('Create a responsive user settings component with dark mode support and local persistence.')}
+                      className="p-3 rounded-xl bg-[#12131a]/80 hover:bg-[#181924] border border-white/[0.08] hover:border-cyan-500/40 transition-all text-xs group"
+                    >
+                      <div className="flex items-center gap-2 font-medium text-white group-hover:text-cyan-300 mb-1">
+                        <FileCode className="w-3.5 h-3.5 text-cyan-400" />
+                        <span>Build Feature</span>
+                      </div>
+                      <p className="text-[11px] text-zinc-400 line-clamp-2">
+                        Build responsive settings component with theme persistence
+                      </p>
+                    </button>
+
+                    <button
+                      onClick={() => setCoderInput('Inspect project files, package dependencies, and analyze the architectural flow of the application.')}
+                      className="p-3 rounded-xl bg-[#12131a]/80 hover:bg-[#181924] border border-white/[0.08] hover:border-blue-500/40 transition-all text-xs group"
+                    >
+                      <div className="flex items-center gap-2 font-medium text-white group-hover:text-blue-300 mb-1">
+                        <Folder className="w-3.5 h-3.5 text-blue-400" />
+                        <span>Explore Codebase</span>
+                      </div>
+                      <p className="text-[11px] text-zinc-400 line-clamp-2">
+                        Inspect file tree, tech stack, and state management flow
+                      </p>
+                    </button>
+
+                    <button
+                      onClick={() => setCoderInput('Run project test suite and verification scripts, reporting any errors or warnings in the terminal.')}
+                      className="p-3 rounded-xl bg-[#12131a]/80 hover:bg-[#181924] border border-white/[0.08] hover:border-indigo-500/40 transition-all text-xs group"
+                    >
+                      <div className="flex items-center gap-2 font-medium text-white group-hover:text-indigo-300 mb-1">
+                        <Play className="w-3.5 h-3.5 text-indigo-400" />
+                        <span>Run Diagnostics</span>
+                      </div>
+                      <p className="text-[11px] text-zinc-400 line-clamp-2">
+                        Execute tests, verify build health, and inspect terminal
+                      </p>
+                    </button>
+
+                    <button
+                      onClick={() => setCoderInput('Scan recent compiler errors or TypeScript type warnings and propose an atomic patch.')}
+                      className="p-3 rounded-xl bg-[#12131a]/80 hover:bg-[#181924] border border-white/[0.08] hover:border-emerald-500/40 transition-all text-xs group"
+                    >
+                      <div className="flex items-center gap-2 font-medium text-white group-hover:text-emerald-300 mb-1">
+                        <Activity className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Fix Errors</span>
+                      </div>
+                      <p className="text-[11px] text-zinc-400 line-clamp-2">
+                        Inspect active errors and generate targeted code repairs
+                      </p>
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Messages Stream */}
               {coderMessages.map((msg) => (
                 <div key={msg.id} className="space-y-2">
                   {msg.sender === 'user' ? (
-                    <div className="bg-[#161b22] border border-[#30363d] rounded-xl p-3.5 text-xs text-white leading-relaxed font-sans shadow-sm">
-                      {msg.content}
+                    <div className="flex justify-end">
+                      <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700/60 p-3.5 text-xs text-zinc-100 leading-relaxed font-sans shadow-md">
+                        <div className="flex items-center justify-between text-[10px] text-zinc-400 border-b border-zinc-700/40 pb-1 mb-1.5">
+                          <span className="font-medium text-zinc-300">You</span>
+                          <span>Prompt</span>
+                        </div>
+                        {msg.content}
+                      </div>
                     </div>
                   ) : (
-                    <div className="bg-[#0d1117] border border-[#21262d] rounded-xl p-3.5 space-y-2.5 text-xs text-[#c9d1d9] leading-relaxed shadow-sm">
+                    <div className="bg-[#12131a] border border-white/[0.08] rounded-2xl p-4 space-y-3 text-xs text-zinc-200 leading-relaxed shadow-sm">
+                      <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+                        <div className="flex items-center gap-2">
+                          <div className="w-5 h-5 rounded-md bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-bold text-xs">
+                            ⚡
+                          </div>
+                          <span className="font-semibold text-white text-xs">Coding Agent</span>
+                          <span className="text-[10px] font-mono text-zinc-400 px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.08]">
+                            {msg.modelUsed || coderModel}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => handleCopy(msg.id, msg.content)}
+                          className="p-1 hover:text-white text-zinc-500 transition-colors"
+                          title="Copy message"
+                        >
+                          {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+
                       <MarkdownMessage content={msg.content} />
 
                       {/* Structured Activity Cards (No Raw XML) */}
                       {msg.toolCalls && msg.toolCalls.length > 0 && (
-                        <div className="space-y-1.5 pt-2 border-t border-[#21262d]">
+                        <div className="space-y-2 pt-2 border-t border-white/[0.06]">
                           {msg.toolCalls.map((tc) => (
                             <div
                               key={tc.id}
-                              className="bg-[#161b22] border border-[#30363d] rounded-xl p-2.5 font-mono text-[11px] text-[#8b949e] overflow-hidden w-full shadow-sm"
+                              className="bg-[#090a0f] border border-white/[0.08] rounded-xl p-3 font-mono text-[11px] text-zinc-400 overflow-hidden w-full shadow-inner"
                             >
                               <div className="flex items-center justify-between gap-2 min-w-0">
-                                <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                  <span className="px-2 py-0.5 rounded bg-blue-950/80 border border-blue-800 text-[10px] font-mono font-medium text-blue-400 flex-shrink-0 whitespace-nowrap">
+                                <div className="flex items-center gap-2 min-w-0 flex-1">
+                                  <span className="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/30 text-[10px] font-mono font-medium text-cyan-300 flex-shrink-0 whitespace-nowrap">
                                     {tc.name === 'write_file' ? 'Write File' : tc.name === 'read_file' ? 'Read File' : 'Execute'}
                                   </span>
-                                  <span className="text-white font-mono text-xs truncate min-w-0" title={tc.parameters.path || tc.parameters.command}>
+                                  <span className="text-zinc-200 font-mono text-xs truncate min-w-0" title={tc.parameters.path || tc.parameters.command}>
                                     {tc.parameters.path || tc.parameters.command}
                                   </span>
                                 </div>
-                                <span className="text-emerald-400 flex items-center gap-1 text-[10px] flex-shrink-0 whitespace-nowrap bg-emerald-950/40 border border-emerald-900/60 px-2 py-0.5 rounded-full">
+                                <span className="text-emerald-400 flex items-center gap-1 text-[10px] flex-shrink-0 whitespace-nowrap bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full font-sans font-medium">
                                   <CheckCircle2 className="w-3 h-3 flex-shrink-0 text-emerald-400" />
                                   <span>completed</span>
                                 </span>
                               </div>
                               {tc.output && (
-                                <div className="mt-1.5 p-2 bg-[#0d1117] border border-[#21262d] rounded text-emerald-300 text-[10px] whitespace-pre-wrap break-all max-h-36 overflow-y-auto">
+                                <div className="mt-2 p-2.5 bg-[#050608] border border-white/[0.06] rounded-lg text-emerald-300 text-[10px] whitespace-pre-wrap break-all max-h-36 overflow-y-auto leading-relaxed font-mono">
                                   {tc.output}
                                 </div>
                               )}
@@ -558,16 +652,6 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                           ))}
                         </div>
                       )}
-
-                      <div className="flex items-center gap-2 pt-1 text-[#8b949e]">
-                        <button
-                          onClick={() => handleCopy(msg.id, msg.content)}
-                          className="p-1 hover:text-white transition-colors"
-                          title="Copy message"
-                        >
-                          {copiedId === msg.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                        </button>
-                      </div>
                     </div>
                   )}
                 </div>
@@ -583,22 +667,22 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
           {coderViewMode === 'preview' && <AppPreviewView />}
         </div>
 
-        {/* 4. Bottom Input Box with Add Context Popover matching Image 6 */}
-        <div className="p-3 bg-[#161b22] border-t border-[#30363d] flex-shrink-0 relative">
+        {/* 4. Bottom Input Box with Floating Glass Design */}
+        <div className="p-3 bg-[#0a0b10] border-t border-white/[0.08] flex-shrink-0 relative">
           {/* Add Context Popover */}
           {isAddContextOpen && (
             <>
               <div className="fixed inset-0 z-30" onClick={() => setIsAddContextOpen(false)} />
-              <div className="absolute bottom-full left-3 mb-2 w-44 bg-[#161b22] border border-[#30363d] rounded-xl shadow-2xl py-1 z-40 text-xs text-[#c9d1d9] space-y-0.5 animate-in fade-in duration-100">
-                <div className="px-2.5 py-1 text-[10px] uppercase font-mono text-[#8b949e]">Add Context</div>
+              <div className="absolute bottom-full left-3 mb-2 w-48 bg-[#12131a] border border-white/[0.1] rounded-2xl shadow-2xl py-1.5 z-40 text-xs text-zinc-300 space-y-0.5 backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
+                <div className="px-3 py-1 text-[10px] uppercase font-mono text-zinc-500 tracking-wider">Add Context</div>
                 <button
                   onClick={() => {
                     setIsQuickFileFinderOpen(true);
                     setIsAddContextOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.06] flex items-center gap-2.5 transition-colors"
                 >
-                  <Paperclip className="w-3.5 h-3.5 text-blue-400" />
+                  <Paperclip className="w-3.5 h-3.5 text-cyan-400" />
                   <span>Files</span>
                 </button>
                 <button
@@ -606,7 +690,7 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                     setCoderViewMode('files');
                     setIsAddContextOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.06] flex items-center gap-2.5 transition-colors"
                 >
                   <Folder className="w-3.5 h-3.5 text-amber-400" />
                   <span>Folder</span>
@@ -616,7 +700,7 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                     setCoderInput(coderInput + ' @workspace ');
                     setIsAddContextOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.06] flex items-center gap-2.5 transition-colors"
                 >
                   <AtSign className="w-3.5 h-3.5 text-purple-400" />
                   <span>Mentions</span>
@@ -626,7 +710,7 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                     setCoderInput(coderInput + ' /plan ');
                     setIsAddContextOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.06] flex items-center gap-2.5 transition-colors"
                 >
                   <Play className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Actions</span>
@@ -636,7 +720,7 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                     setCoderViewMode('preview');
                     setIsAddContextOpen(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 hover:bg-[#21262d] flex items-center gap-2"
+                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.06] flex items-center gap-2.5 transition-colors"
                 >
                   <Globe className="w-3.5 h-3.5 text-cyan-400" />
                   <span>Browser</span>
@@ -645,7 +729,7 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
             </>
           )}
 
-          <div className="rounded-xl border border-[#30363d] bg-[#0d1117] focus-within:border-blue-500 transition-colors p-2 shadow-lg">
+          <div className="rounded-2xl border border-white/[0.1] bg-[#12131a]/95 focus-within:border-cyan-500/70 focus-within:ring-1 focus-within:ring-cyan-500/30 transition-all p-3 shadow-2xl backdrop-blur-xl">
             <textarea
               ref={textareaRef}
               rows={2}
@@ -658,14 +742,14 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                 }
               }}
               placeholder="Ask anything, @ to mention, / for actions"
-              className="w-full bg-transparent text-xs text-white placeholder-[#8b949e] resize-none focus:outline-none font-sans"
+              className="w-full bg-transparent text-xs text-white placeholder-zinc-500 resize-none focus:outline-none font-sans leading-relaxed"
             />
 
             <div className="flex items-center justify-between pt-1">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setIsAddContextOpen(!isAddContextOpen)}
-                  className="p-1 hover:bg-[#21262d] rounded text-[#8b949e] hover:text-white transition-colors"
+                  className="p-1.5 hover:bg-white/[0.06] rounded-lg text-zinc-400 hover:text-white transition-colors"
                   title="Add Context"
                 >
                   <Plus className="w-4 h-4" />
@@ -676,7 +760,7 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                 {coderIsStreaming ? (
                   <button
                     onClick={() => abortControllerRef.current?.abort()}
-                    className="flex items-center gap-1 px-3 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-medium transition-colors shadow-sm"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-medium transition-colors shadow-sm shadow-rose-500/20"
                   >
                     <Square className="w-3 h-3 fill-current" />
                     <span>Stop</span>
@@ -685,14 +769,14 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                   <button
                     onClick={handleSend}
                     disabled={!coderInput.trim() || coderStatus !== 'idle'}
-                    className={`flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-semibold transition-all shadow-sm ${
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
                       coderInput.trim() && coderStatus === 'idle'
-                        ? 'bg-blue-600 hover:bg-blue-500 text-white cursor-pointer'
-                        : 'bg-[#21262d] text-[#484f58] cursor-default'
+                        ? 'bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold shadow-md shadow-cyan-500/30 cursor-pointer hover:scale-105 active:scale-95'
+                        : 'bg-zinc-800 text-zinc-600 cursor-default'
                     }`}
+                    title="Send instruction to Coding Agent"
                   >
-                    <span>Send</span>
-                    <Send className="w-3 h-3" />
+                    <Send className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>

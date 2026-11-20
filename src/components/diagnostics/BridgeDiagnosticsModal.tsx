@@ -71,59 +71,59 @@ export const BridgeDiagnosticsModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 select-none font-sans">
-      <div className="bg-[#161b22] border border-[#30363d] rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 select-none font-sans animate-in fade-in duration-150">
+      <div className="bg-[#12131a] border border-white/[0.1] rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-[#21262d] flex items-center justify-between bg-[#0d1117]">
+        <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#0c0d12]">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-950 border border-blue-700/60 flex items-center justify-center">
-              <Activity className="w-4 h-4 text-blue-400" />
+            <div className="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shadow-md shadow-cyan-500/10">
+              <Activity className="w-4 h-4 text-cyan-400" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-white">
+                <h2 className="text-sm font-semibold text-white tracking-tight">
                   Shared Context Bridge Diagnostics
                 </h2>
-                <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-semibold ${
+                <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border font-medium ${
                   workspaceMode === 'demo'
-                    ? 'bg-amber-950/80 text-amber-300 border-amber-800'
+                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                     : workspaceMode === 'llm_test'
-                    ? 'bg-blue-950/80 text-blue-300 border-blue-800'
-                    : 'bg-emerald-950/80 text-emerald-300 border-emerald-800'
+                    ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
+                    : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                 }`}>
-                  {workspaceMode === 'demo' ? 'DEMO MODE (NO KEYS)' : workspaceMode === 'llm_test' ? 'LLM TEST MODE' : 'FULL INTEGRATION'}
+                  {workspaceMode === 'demo' ? 'DEMO MODE' : workspaceMode === 'llm_test' ? 'LLM TEST' : 'FULL INTEGRATION'}
                 </span>
               </div>
-              <p className="text-[11px] text-[#8b949e]">
+              <p className="text-[11px] text-zinc-400">
                 Real-time telemetry and payload verification across the Dual AI bridge
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             {/* 3-Mode Selector */}
-            <div className="flex items-center bg-[#21262d] border border-[#30363d] rounded-lg p-0.5 text-[11px] font-mono">
+            <div className="flex items-center bg-zinc-900 border border-white/[0.08] rounded-full p-0.5 text-[11px] font-sans">
               <button
                 onClick={() => setWorkspaceMode('demo')}
-                className={`px-2 py-0.5 rounded ${
-                  workspaceMode === 'demo' ? 'bg-amber-600 text-white font-semibold' : 'text-[#8b949e] hover:text-white'
+                className={`px-2.5 py-0.5 rounded-full transition-all ${
+                  workspaceMode === 'demo' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 Demo
               </button>
               <button
                 onClick={() => setWorkspaceMode('llm_test')}
-                className={`px-2 py-0.5 rounded ${
-                  workspaceMode === 'llm_test' ? 'bg-blue-600 text-white font-semibold' : 'text-[#8b949e] hover:text-white'
+                className={`px-2.5 py-0.5 rounded-full transition-all ${
+                  workspaceMode === 'llm_test' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40 font-medium' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 LLM Test
               </button>
               <button
                 onClick={() => setWorkspaceMode('full_integration')}
-                className={`px-2 py-0.5 rounded ${
-                  workspaceMode === 'full_integration' ? 'bg-emerald-600 text-white font-semibold' : 'text-[#8b949e] hover:text-white'
+                className={`px-2.5 py-0.5 rounded-full transition-all ${
+                  workspaceMode === 'full_integration' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium' : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 Full
@@ -132,7 +132,7 @@ export const BridgeDiagnosticsModal: React.FC = () => {
 
             <button
               onClick={() => setIsDiagnosticsOpen(false)}
-              className="p-1.5 rounded text-[#8b949e] hover:text-white hover:bg-[#21262d] transition-colors"
+              className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.06] transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

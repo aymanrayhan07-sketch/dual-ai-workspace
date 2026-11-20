@@ -49,24 +49,24 @@ export const CodingAgentUtilityPanel: React.FC = () => {
   ];
 
   return (
-    <div className="w-60 bg-[#090b0e] border-l border-[#21262d] flex flex-col h-full flex-shrink-0 select-none text-xs font-sans text-[#c9d1d9] z-20 animate-in slide-in-from-right-2 duration-150">
+    <div className="w-60 bg-[#090a0f] border-l border-white/[0.08] flex flex-col h-full flex-shrink-0 select-none text-xs font-sans text-zinc-300 z-20 animate-in slide-in-from-right-2 duration-150">
       {/* 1. Search / URL Input Bar */}
-      <div className="p-3 border-b border-[#21262d] space-y-2">
+      <div className="p-3 border-b border-white/[0.06] space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold tracking-wider uppercase text-[#8b949e]">
+          <span className="text-[11px] font-semibold tracking-wider uppercase text-zinc-500">
             Workspace Tools
           </span>
           <button
             onClick={() => setIsLeftUtilityOpen(false)}
-            className="p-1 hover:bg-[#161b22] rounded text-[#8b949e] hover:text-white"
+            className="p-1 hover:bg-white/[0.06] rounded-lg text-zinc-500 hover:text-white transition-colors"
             title="Close Panel"
           >
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-[#161b22] border border-[#30363d] rounded-lg px-2 py-1.5">
-          <Search className="w-3.5 h-3.5 text-[#8b949e] flex-shrink-0" />
+        <div className="flex items-center gap-1.5 bg-zinc-900/80 border border-white/[0.08] rounded-xl px-2.5 py-1.5">
+          <Search className="w-3.5 h-3.5 text-zinc-500 flex-shrink-0" />
           <input
             type="text"
             value={searchUrl}
@@ -75,24 +75,24 @@ export const CodingAgentUtilityPanel: React.FC = () => {
               if (e.key === 'Enter') handleSearchSubmit();
             }}
             placeholder="Search or enter a URL..."
-            className="bg-transparent text-xs text-white placeholder-[#8b949e] focus:outline-none w-full font-sans"
+            className="bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none w-full font-sans"
           />
         </div>
       </div>
 
       {/* 2. Primary Tool Links */}
-      <div className="p-2 border-b border-[#21262d] space-y-0.5">
+      <div className="p-2 border-b border-white/[0.06] space-y-0.5">
         <button
           onClick={() => setCoderViewMode('files')}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-[#161b22] text-[#c9d1d9] hover:text-white transition-colors text-left"
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.04] text-zinc-300 hover:text-white transition-all text-left"
         >
-          <FileText className="w-4 h-4 text-blue-400" />
+          <FileText className="w-4 h-4 text-cyan-400" />
           <span>Review Changes</span>
         </button>
 
         <button
           onClick={() => setCoderViewMode('files')}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-[#161b22] text-[#c9d1d9] hover:text-white transition-colors text-left"
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.04] text-zinc-300 hover:text-white transition-all text-left"
         >
           <FolderOpen className="w-4 h-4 text-amber-400" />
           <span>Open File</span>
@@ -100,7 +100,7 @@ export const CodingAgentUtilityPanel: React.FC = () => {
 
         <button
           onClick={() => setCoderViewMode('terminal')}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-[#161b22] text-[#c9d1d9] hover:text-white transition-colors text-left"
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.04] text-zinc-300 hover:text-white transition-all text-left"
         >
           <Terminal className="w-4 h-4 text-emerald-400" />
           <span>Terminal</span>
@@ -108,9 +108,9 @@ export const CodingAgentUtilityPanel: React.FC = () => {
 
         <button
           onClick={() => setCoderViewMode('preview')}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-[#161b22] text-[#c9d1d9] hover:text-white transition-colors text-left"
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.04] text-zinc-300 hover:text-white transition-all text-left"
         >
-          <Globe className="w-4 h-4 text-cyan-400" />
+          <Globe className="w-4 h-4 text-indigo-400" />
           <span>Browser Preview</span>
         </button>
       </div>

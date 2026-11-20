@@ -37,23 +37,23 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, code }) => {
   const isTerminal = ['bash', 'sh', 'shell', 'zsh', 'terminal', 'cmd', 'powershell'].includes(cleanLang);
 
   return (
-    <div className="my-2.5 rounded-md border border-[#30363d] bg-[#0d1117] overflow-hidden shadow-sm">
+    <div className="my-2.5 rounded-xl border border-white/[0.08] bg-[#090a0f] overflow-hidden shadow-sm">
       {/* Code Header Bar */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-[#161b22] border-b border-[#21262d] text-[11px] font-mono text-[#8b949e]">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-[#0e0f16] border-b border-white/[0.06] text-[11px] font-mono text-zinc-400">
         <div className="flex items-center gap-1.5">
           {isTerminal ? (
             <Terminal className="w-3.5 h-3.5 text-amber-400" />
           ) : (
-            <FileCode className="w-3.5 h-3.5 text-blue-400" />
+            <FileCode className="w-3.5 h-3.5 text-cyan-400" />
           )}
-          <span className="text-white font-medium uppercase text-[10px] tracking-wider">
+          <span className="text-zinc-200 font-medium uppercase text-[10px] tracking-wider">
             {cleanLang}
           </span>
         </div>
 
         <button
           onClick={handleCopy}
-          className="flex items-center gap-1 hover:text-white px-2 py-0.5 rounded hover:bg-[#21262d] transition-colors"
+          className="flex items-center gap-1 hover:text-white px-2 py-0.5 rounded-md hover:bg-white/[0.06] transition-colors"
           title="Copy code to clipboard"
         >
           {copied ? (
@@ -71,7 +71,7 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, code }) => {
       </div>
 
       {/* Code Content */}
-      <pre className="p-3 text-xs overflow-x-auto font-mono text-[#e6edf3] leading-relaxed">
+      <pre className="p-3 text-xs overflow-x-auto font-mono text-zinc-200 leading-relaxed">
         <code
           dangerouslySetInnerHTML={{ __html: highlightedHtml }}
           className={`language-${cleanLang}`}
@@ -132,7 +132,7 @@ function renderFormattedText(text: string, keyPrefix: string): React.ReactNode {
         // Header 1
         if (line.startsWith('# ')) {
           return (
-            <h1 key={lineKey} className="text-sm font-bold text-white mt-2 mb-1 border-b border-[#21262d] pb-0.5">
+            <h1 key={lineKey} className="text-sm font-bold text-white mt-2 mb-1 border-b border-white/[0.08] pb-0.5">
               {formatInlineStyles(line.slice(2))}
             </h1>
           );
@@ -140,7 +140,7 @@ function renderFormattedText(text: string, keyPrefix: string): React.ReactNode {
         // Header 2
         if (line.startsWith('## ')) {
           return (
-            <h2 key={lineKey} className="text-xs font-semibold text-white mt-2 mb-1">
+            <h2 key={lineKey} className="text-xs font-semibold text-zinc-100 mt-2 mb-1">
               {formatInlineStyles(line.slice(3))}
             </h2>
           );
@@ -148,7 +148,7 @@ function renderFormattedText(text: string, keyPrefix: string): React.ReactNode {
         // Header 3
         if (line.startsWith('### ')) {
           return (
-            <h3 key={lineKey} className="text-xs font-medium text-blue-300 mt-1.5 mb-0.5">
+            <h3 key={lineKey} className="text-xs font-medium text-indigo-300 mt-1.5 mb-0.5">
               {formatInlineStyles(line.slice(4))}
             </h3>
           );
@@ -157,7 +157,7 @@ function renderFormattedText(text: string, keyPrefix: string): React.ReactNode {
         if (line.startsWith('- ') || line.startsWith('* ') || line.startsWith('• ')) {
           return (
             <div key={lineKey} className="flex items-start gap-1.5 pl-2 my-0.5">
-              <span className="text-blue-400 font-bold text-[10px] leading-tight mt-0.5">•</span>
+              <span className="text-indigo-400 font-bold text-[10px] leading-tight mt-0.5">•</span>
               <span className="flex-1">{formatInlineStyles(line.slice(2))}</span>
             </div>
           );
@@ -167,7 +167,7 @@ function renderFormattedText(text: string, keyPrefix: string): React.ReactNode {
           return (
             <blockquote
               key={lineKey}
-              className="border-l-2 border-indigo-500/80 bg-indigo-950/20 px-2 py-1 my-1 text-[#8b949e] italic text-[11px] rounded-r"
+              className="border-l-2 border-indigo-500/80 bg-indigo-500/10 px-3 py-1 my-1 text-zinc-300 italic text-[11px] rounded-r-lg"
             >
               {formatInlineStyles(line.slice(2))}
             </blockquote>
@@ -218,10 +218,10 @@ function formatInlineStyles(text: string): React.ReactNode {
       parts.push(
         <code
           key={`c-${match.index}`}
-          className={`font-mono text-[11px] px-1 py-0.2 rounded border ${
+          className={`font-mono text-[11px] px-1.5 py-0.2 rounded border ${
             isPath
-              ? 'bg-blue-950/60 text-blue-300 border-blue-800/60'
-              : 'bg-[#0d1117] text-amber-200 border-[#30363d]'
+              ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
+              : 'bg-zinc-800/80 text-zinc-200 border-white/[0.08]'
           }`}
         >
           {codeVal}

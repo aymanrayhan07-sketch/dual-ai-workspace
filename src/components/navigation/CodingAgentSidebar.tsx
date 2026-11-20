@@ -84,16 +84,16 @@ export const CodingAgentSidebar: React.FC<CodingAgentSidebarProps> = ({
   );
 
   return (
-    <div className="w-60 bg-[#090b0e] border-r border-[#21262d] flex flex-col h-full flex-shrink-0 select-none text-xs font-sans text-[#c9d1d9] z-20 animate-in slide-in-from-left-2 duration-150">
+    <div className="w-60 bg-[#090a0f] border-r border-white/[0.08] flex flex-col h-full flex-shrink-0 select-none text-xs font-sans text-zinc-300 z-20 animate-in slide-in-from-left-2 duration-150">
       {/* 1. Header & Primary Action Button */}
-      <div className="p-3 border-b border-[#21262d] space-y-2">
+      <div className="p-3 border-b border-white/[0.06] space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold tracking-wider uppercase text-[#8b949e]">
+          <span className="text-[11px] font-semibold tracking-wider uppercase text-zinc-500">
             Coding Workspace
           </span>
           <button
             onClick={() => setIsLeftSidebarOpen(false)}
-            className="p-1 hover:bg-[#161b22] rounded text-[#8b949e] hover:text-white"
+            className="p-1 hover:bg-white/[0.06] rounded-lg text-zinc-500 hover:text-white transition-colors"
             title="Collapse Sidebar"
           >
             <X className="w-3.5 h-3.5" />
@@ -103,51 +103,51 @@ export const CodingAgentSidebar: React.FC<CodingAgentSidebarProps> = ({
         {/* Primary Action Button: + New Conversation */}
         <button
           onClick={createCoderSession}
-          className="w-full py-2 px-3 rounded-lg bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] text-white flex items-center justify-center gap-2 font-medium transition-colors shadow-sm"
+          className="w-full py-2 px-3 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/[0.08] text-white flex items-center justify-center gap-2 font-medium transition-all shadow-sm group"
         >
-          <Plus className="w-4 h-4 text-blue-400" />
+          <Plus className="w-4 h-4 text-cyan-400 group-hover:rotate-90 transition-transform" />
           <span>New Conversation</span>
         </button>
       </div>
 
       {/* 2. Standard Navigation Sections (Automations, Customizations, Projects) */}
-      <div className="py-2 border-b border-[#21262d] space-y-0.5 px-2">
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded hover:bg-[#161b22] cursor-pointer text-[#8b949e] hover:text-white transition-colors">
+      <div className="py-2 border-b border-white/[0.06] space-y-0.5 px-2">
+        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-zinc-400 hover:text-white transition-colors">
           <Cpu className="w-3.5 h-3.5 text-amber-400" />
           <span>Automations</span>
         </div>
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded hover:bg-[#161b22] cursor-pointer text-[#8b949e] hover:text-white transition-colors">
+        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-zinc-400 hover:text-white transition-colors">
           <Sparkles className="w-3.5 h-3.5 text-purple-400" />
           <span>Customizations</span>
         </div>
-        <div className="flex items-center justify-between px-2.5 py-1.5 rounded hover:bg-[#161b22] cursor-pointer text-[#8b949e] hover:text-white transition-colors">
+        <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-zinc-400 hover:text-white transition-colors">
           <div className="flex items-center gap-2 truncate">
-            <FolderGit2 className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
+            <FolderGit2 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
             <span className="truncate">{activeProjectName}</span>
           </div>
-          <ChevronRight className="w-3.5 h-3.5 flex-shrink-0 text-[#484f58]" />
+          <ChevronRight className="w-3.5 h-3.5 flex-shrink-0 text-zinc-600" />
         </div>
       </div>
 
       {/* 3. Search Bar for Conversations */}
-      <div className="p-2 border-b border-[#21262d]">
-        <div className="flex items-center gap-1.5 bg-[#161b22] border border-[#30363d] rounded-md px-2 py-1">
-          <Search className="w-3.5 h-3.5 text-[#8b949e]" />
+      <div className="p-2 border-b border-white/[0.06]">
+        <div className="flex items-center gap-1.5 bg-zinc-900/80 border border-white/[0.08] rounded-xl px-2.5 py-1">
+          <Search className="w-3.5 h-3.5 text-zinc-500" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search conversations..."
-            className="bg-transparent text-xs text-white placeholder-[#8b949e] focus:outline-none w-full font-sans"
+            className="bg-transparent text-xs text-white placeholder-zinc-500 focus:outline-none w-full font-sans"
           />
         </div>
       </div>
 
       {/* 4. Conversations List */}
       <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
-        <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase font-mono tracking-wider text-[#8b949e]">
+        <div className="flex items-center justify-between px-2 py-1 text-[10px] uppercase font-mono tracking-wider text-zinc-500">
           <span>Conversations ({filteredSessions.length})</span>
-          <button onClick={createCoderSession} className="hover:text-white" title="New Session">
+          <button onClick={createCoderSession} className="hover:text-white transition-colors" title="New Session">
             <Plus className="w-3 h-3" />
           </button>
         </div>
@@ -160,10 +160,10 @@ export const CodingAgentSidebar: React.FC<CodingAgentSidebarProps> = ({
             <div
               key={session.id}
               onClick={() => switchCoderSession(session.id)}
-              className={`group relative flex items-center justify-between px-2.5 py-1.5 rounded-lg cursor-pointer transition-colors ${
+              className={`group relative flex items-center justify-between px-2.5 py-1.5 rounded-xl cursor-pointer transition-all ${
                 isActive
-                  ? 'bg-[#161b22] text-white font-medium border border-[#30363d]'
-                  : 'hover:bg-[#161b22]/70 text-[#8b949e] hover:text-[#c9d1d9]'
+                  ? 'bg-zinc-900/90 text-white font-medium border border-white/[0.08] shadow-sm'
+                  : 'hover:bg-white/[0.04] text-zinc-400 hover:text-zinc-200'
               }`}
             >
               {editingSessionId === session.id ? (
@@ -176,25 +176,25 @@ export const CodingAgentSidebar: React.FC<CodingAgentSidebarProps> = ({
                       if (e.key === 'Enter') handleSaveRename(session.id);
                       if (e.key === 'Escape') setEditingSessionId(null);
                     }}
-                    className="w-full bg-[#0d1117] border border-blue-500 rounded px-1.5 py-0.5 text-xs text-white focus:outline-none"
+                    className="w-full bg-[#090a0f] border border-cyan-500 rounded-lg px-2 py-0.5 text-xs text-white focus:outline-none"
                     autoFocus
                   />
                   <button onClick={() => handleSaveRename(session.id)} className="p-0.5 text-emerald-400">
                     <Check className="w-3 h-3" />
                   </button>
-                  <button onClick={() => setEditingSessionId(null)} className="p-0.5 text-[#8b949e]">
+                  <button onClick={() => setEditingSessionId(null)} className="p-0.5 text-zinc-500">
                     <X className="w-3 h-3" />
                   </button>
                 </div>
               ) : (
                 <>
                   <div className="flex items-center gap-2 truncate pr-1">
-                    <MessageSquare className={`w-3.5 h-3.5 flex-shrink-0 ${isActive ? 'text-blue-400' : 'text-[#8b949e]'}`} />
+                    <MessageSquare className={`w-3.5 h-3.5 flex-shrink-0 ${isActive ? 'text-cyan-400' : 'text-zinc-500'}`} />
                     <span className="truncate">{session.title}</span>
                   </div>
 
                   <div className="flex items-center gap-1 flex-shrink-0">
-                    <span className="text-[10px] text-[#484f58] font-mono group-hover:hidden">
+                    <span className="text-[10px] text-zinc-600 font-mono group-hover:hidden">
                       {formatTimestamp(session.createdAt)}
                     </span>
 
@@ -205,7 +205,7 @@ export const CodingAgentSidebar: React.FC<CodingAgentSidebarProps> = ({
                           e.stopPropagation();
                           setActiveMenuSessionId(isMenuOpen ? null : session.id);
                         }}
-                        className="p-1 rounded hover:bg-[#21262d] text-[#8b949e] hover:text-white hidden group-hover:block"
+                        className="p-1 rounded-md hover:bg-white/[0.08] text-zinc-400 hover:text-white hidden group-hover:block transition-colors"
                         title="Options"
                       >
                         <MoreVertical className="w-3 h-3" />
@@ -214,10 +214,10 @@ export const CodingAgentSidebar: React.FC<CodingAgentSidebarProps> = ({
                       {isMenuOpen && (
                         <>
                           <div className="fixed inset-0 z-40" onClick={(e) => { e.stopPropagation(); setActiveMenuSessionId(null); }} />
-                          <div className="absolute right-0 top-full mt-1 w-32 bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl py-1 z-50 text-xs">
+                          <div className="absolute right-0 top-full mt-1.5 w-36 bg-[#12131a] border border-white/[0.1] rounded-xl shadow-2xl py-1 z-50 text-xs text-zinc-300 backdrop-blur-xl">
                             <button
                               onClick={(e) => handleStartRename(session, e)}
-                              className="w-full text-left px-2.5 py-1 hover:bg-[#21262d] flex items-center gap-2"
+                              className="w-full text-left px-2.5 py-1.5 hover:bg-white/[0.06] flex items-center gap-2 transition-colors"
                             >
                               <Pencil className="w-3 h-3 text-blue-400" />
                               <span>Rename</span>
