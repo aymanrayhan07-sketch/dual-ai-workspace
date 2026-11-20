@@ -335,6 +335,46 @@ ${loginCodeSnippet}
   }
 
   /**
+   * Step 8: Approve & Transfer Recommendation to Coding Agent
+   * Demonstrates the two-way bridge where Research Assistant recommendations
+   * are approved by the user and staged in the Coding Agent's queue.
+   */
+  static async step8_TransferRecommendationToCoder(): Promise<void> {
+    const store = useWorkspaceStore.getState();
+    const recId = `rec-sim-${Date.now()}`;
+    const recTitle = 'Implement End-to-End Authentication Tests';
+    const recDetails = 'Create automated integration tests in src/components/auth/Login.test.tsx to verify that Login component rendering, useAuth state transitions, and error recovery work reliably across builds.';
+
+    // 1. Research assistant proposes recommendation in shared context
+    store.updateSharedContext({
+      recommendationsFromResearch: [
+        ...store.sharedContext.recommendationsFromResearch,
+        {
+          id: recId,
+          recommendation: recTitle,
+          rationale: recDetails,
+          status: 'approved_by_user',
+          timestamp: Date.now(),
+        },
+      ],
+    });
+
+    // 2. Transfer to Coding Agent queue
+    store.sendRecommendationToCoder(recId);
+
+    store.recordAgentEvent({
+      type: 'task_started',
+      description: `Received approved recommendation: ${recTitle}`,
+      isMock: true,
+      data: {
+        recommendationId: recId,
+        title: recTitle,
+        stagedPrompt: `[Actionable Recommendation]: ${recTitle}`,
+      },
+    });
+  }
+
+  /**
    * Runs the complete test scenario end-to-end with realistic delays
    */
   static async runFullScenario(

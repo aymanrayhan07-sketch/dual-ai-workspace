@@ -7,7 +7,9 @@ import {
   SharedProjectContext, 
   ConversationSession,
   AgentEvent,
-  BridgeDiagnosticsState
+  BridgeDiagnosticsState,
+  WorkspaceOperatingMode,
+  ToolCallItem
 } from '../types';
 import { DEFAULT_MODELS } from '../constants/models';
 import { ModelRegistryService } from '../services/modelRegistryService';
@@ -60,7 +62,7 @@ interface WorkspaceState {
   setCoderInput: (input: string) => void;
   coderMessages: ChatMessage[];
   addCoderMessage: (msg: Omit<ChatMessage, 'id' | 'timestamp'>) => void;
-  updateLastCoderMessage: (content: string, isStreaming?: boolean) => void;
+  updateLastCoderMessage: (content: string, isStreaming?: boolean, toolCalls?: ToolCallItem[]) => void;
   clearCoderMessages: () => void;
   coderStatus: ExecutionStatus;
   setCoderStatus: (status: ExecutionStatus) => void;
@@ -97,7 +99,7 @@ interface WorkspaceState {
   setResearchInput: (input: string) => void;
   researchMessages: ChatMessage[];
   addResearchMessage: (msg: Omit<ChatMessage, 'id' | 'timestamp'>) => void;
-  updateLastResearchMessage: (content: string, isStreaming?: boolean) => void;
+  updateLastResearchMessage: (content: string, isStreaming?: boolean, recommendationPayload?: ChatMessage['recommendationPayload']) => void;
   clearResearchMessages: () => void;
   researchStatus: 'idle' | 'thinking';
   setResearchStatus: (status: 'idle' | 'thinking') => void;
@@ -118,7 +120,9 @@ interface WorkspaceState {
   recordAgentEvent: (event: Omit<AgentEvent, 'id' | 'timestamp'>) => void;
   resetSharedSession: () => void;
 
-  // Mock Mode & Diagnostics State
+  // Operating Mode (Demo Mode / LLM Test Mode / Full Integration Mode) & Diagnostics State
+  workspaceMode: WorkspaceOperatingMode;
+  setWorkspaceMode: (mode: WorkspaceOperatingMode) => void;
   isMockMode: boolean;
   setIsMockMode: (mock: boolean) => void;
   isDiagnosticsOpen: boolean;
@@ -543,7 +547,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       };
     });
   },
-  updateLastCoderMessage: (content, isStreaming = false) => {
+  updateLastCoderMessage: (content, isStreaming = false, toolCalls) => {
     set((state) => {
       if (state.coderMessages.length === 0) return state;
       const msgs = [...state.coderMessages];
@@ -552,6 +556,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ...msgs[lastIndex],
         content,
         isStreaming,
+        ...(toolCalls !== undefined ? { toolCalls } : {}),
       };
       return { coderMessages: msgs };
     });
@@ -757,7 +762,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       };
     });
   },
-  updateLastResearchMessage: (content, isStreaming = false) => {
+  updateLastResearchMessage: (content, isStreaming = false, recommendationPayload) => {
     set((state) => {
       if (state.researchMessages.length === 0) return state;
       const msgs = [...state.researchMessages];
@@ -766,6 +771,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ...msgs[lastIndex],
         content,
         isStreaming,
+        ...(recommendationPayload !== undefined ? { recommendationPayload } : {}),
       };
       return { researchMessages: msgs };
     });
@@ -930,9 +936,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     });
   },
 
-  // Mock Mode & Diagnostics State
+  // Operating Mode (Demo Mode / LLM Test Mode / Full Integration Mode) & Diagnostics State
+  workspaceMode: 'demo',
+  setWorkspaceMode: (mode) => set({
+    workspaceMode: mode,
+    isMockMode: mode === 'demo',
+  }),
   isMockMode: true,
-  setIsMockMode: (mock) => set({ isMockMode: mock }),
+  setIsMockMode: (mock) => set({
+    isMockMode: mock,
+    workspaceMode: mock ? 'demo' : 'full_integration',
+  }),
   isDiagnosticsOpen: false,
   setIsDiagnosticsOpen: (open) => set({ isDiagnosticsOpen: open }),
   diagnostics: initialDiagnostics,

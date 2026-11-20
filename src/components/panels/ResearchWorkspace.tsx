@@ -46,6 +46,18 @@ interface ResearchWorkspaceProps {
   onOpenContextInspector: () => void;
 }
 
+function extractRecommendationBlock(text: string): { title: string; description: string } | null {
+  if (!text) return null;
+  const match = /\[RECOMMENDATION:\s*([\s\S]*?)\]([\s\S]*?)\[\/RECOMMENDATION\]/i.exec(text);
+  if (match) {
+    return {
+      title: match[1].trim(),
+      description: match[2].trim(),
+    };
+  }
+  return null;
+}
+
 export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
   onOpenAuth,
   onOpenSettings,
@@ -72,6 +84,8 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     activeResearchSessionId,
     createResearchSession,
     sharedContext,
+    updateSharedContext,
+    workspaceMode,
     sendRecommendationToCoder,
     setCoderInput,
     hasApiKey,
@@ -279,7 +293,31 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
         await new Promise((r) => setTimeout(r, 18));
       }
 
-      updateLastResearchMessage(accumulatedText, false);
+      const recParsed = extractRecommendationBlock(accumulatedText);
+      let recPayload: { id: string; title: string; description: string; status: 'suggested' } | undefined;
+      if (recParsed) {
+        const recId = `rec-${Date.now()}`;
+        recPayload = {
+          id: recId,
+          title: recParsed.title,
+          description: recParsed.description,
+          status: 'suggested',
+        };
+        updateSharedContext({
+          recommendationsFromResearch: [
+            ...sharedContext.recommendationsFromResearch,
+            {
+              id: recId,
+              recommendation: recParsed.title,
+              rationale: recParsed.description,
+              status: 'suggested',
+              timestamp: Date.now(),
+            },
+          ],
+        });
+      }
+
+      updateLastResearchMessage(accumulatedText, false, recPayload);
       setResearchIsStreaming(false);
       setResearchStatus('idle');
 
@@ -361,7 +399,31 @@ When answering programming or technical questions, provide accurate, modern, pro
           updateLastResearchMessage(accumulatedText, true);
         },
         onComplete: (fullText) => {
-          updateLastResearchMessage(fullText, false);
+          const recParsed = extractRecommendationBlock(fullText);
+          let recPayload: { id: string; title: string; description: string; status: 'suggested' } | undefined;
+          if (recParsed) {
+            const recId = `rec-${Date.now()}`;
+            recPayload = {
+              id: recId,
+              title: recParsed.title,
+              description: recParsed.description,
+              status: 'suggested',
+            };
+            updateSharedContext({
+              recommendationsFromResearch: [
+                ...sharedContext.recommendationsFromResearch,
+                {
+                  id: recId,
+                  recommendation: recParsed.title,
+                  rationale: recParsed.description,
+                  status: 'suggested',
+                  timestamp: Date.now(),
+                },
+              ],
+            });
+          }
+
+          updateLastResearchMessage(fullText, false, recPayload);
           setResearchIsStreaming(false);
           setResearchStatus('idle');
           updateDiagnostics({
@@ -608,6 +670,54 @@ When answering programming or technical questions, provide accurate, modern, pro
                   )}
 
                   <MarkdownMessage content={msg.content} />
+
+                  {/* Actionable Research Recommendation Card with One-Click Transfer to Coding Agent */}
+                  {(() => {
+                    const rec = msg.recommendationPayload || (msg.sender === 'assistant' ? (() => {
+                      const parsed = extractRecommendationBlock(msg.content);
+                      return parsed ? { id: `rec-${msg.id}`, title: parsed.title, description: parsed.description, status: 'suggested' as const } : null;
+                    })() : null);
+
+                    if (!rec) return null;
+
+                    return (
+                      <div className="mt-2.5 p-3 rounded-xl bg-purple-950/25 border border-purple-500/50 shadow-md space-y-2 font-sans animate-in fade-in duration-150">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5">
+                            <Lightbulb className="w-4 h-4 text-purple-400" />
+                            <span className="text-xs font-semibold text-white">Actionable Research Recommendation</span>
+                          </div>
+                          <span className={`text-[10px] font-mono px-2 py-0.5 rounded border uppercase font-medium ${
+                            rec.status === 'approved' || rec.status === 'sent_to_coder'
+                              ? 'bg-emerald-950/70 text-emerald-300 border-emerald-800'
+                              : 'bg-purple-900/50 text-purple-200 border-purple-700/60'
+                          }`}>
+                            {rec.status === 'approved' || rec.status === 'sent_to_coder' ? 'Approved & Staged' : 'Suggested Action'}
+                          </span>
+                        </div>
+
+                        <div className="text-xs font-medium text-white">{rec.title}</div>
+                        <p className="text-[11px] text-[#8b949e] font-sans leading-relaxed">{rec.description}</p>
+
+                        <div className="pt-1 flex items-center justify-end">
+                          <button
+                            onClick={() => {
+                              setRecModalData({
+                                id: rec.id,
+                                title: rec.title,
+                                description: rec.description,
+                              });
+                            }}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-medium shadow transition-all hover:scale-[1.02] active:scale-[0.98]"
+                            title="Approve recommendation and transfer structured instruction to Coding Agent"
+                          >
+                            <span>Approve &amp; Send to Coding Agent</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
 
                   <div className="flex items-center gap-2 pt-1 text-[#8b949e]">
                     <button

@@ -1,5 +1,8 @@
 export type AIProvider = 'openrouter' | 'anthropic' | 'openai' | 'gemini';
 
+export type WorkspaceOperatingMode = 'demo' | 'llm_test' | 'full_integration';
+
+
 export interface ModelOption {
   id: string;
   name: string;

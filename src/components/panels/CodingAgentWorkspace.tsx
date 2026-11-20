@@ -24,6 +24,7 @@ import {
   Activity
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
+import { ToolCallItem } from '../../types';
 import { LLMClientService } from '../../services/llmClientService';
 import { DualAgentRuntime, PendingToolApproval } from '../../services/dualAgentRuntime';
 import { MockAgentSimulator } from '../../services/mockAgentSimulator';
@@ -73,6 +74,8 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
     coderViewMode,
     setCoderViewMode,
     openFileInEditor,
+    workspaceMode,
+    setWorkspaceMode,
     isMockMode,
     recordAgentEvent,
     setIsDiagnosticsOpen,
@@ -173,11 +176,18 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
     setCoderStatus('planning');
     abortControllerRef.current = new AbortController();
 
-    const systemPrompt = DualAgentRuntime.getAgentSystemPrompt({
-      projectName: sharedContext.projectName,
-      rootPath: activeProjectPath,
-      techStack: sharedContext.techStack,
-    });
+    const isLlmTest = workspaceMode === 'llm_test';
+    const systemPrompt = isLlmTest
+      ? DualAgentRuntime.getConversationalPrompt({
+          projectName: sharedContext.projectName,
+          rootPath: activeProjectPath,
+          techStack: sharedContext.techStack,
+        })
+      : DualAgentRuntime.getAgentSystemPrompt({
+          projectName: sharedContext.projectName,
+          rootPath: activeProjectPath,
+          techStack: sharedContext.techStack,
+        });
 
     const historyMessages = coderMessages.slice(-6).map((m) => ({
       role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
@@ -207,16 +217,32 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
           accumulatedText += chunk;
           updateLastCoderMessage(accumulatedText, true);
 
-          if (accumulatedText.includes('<read_file')) {
-            setCoderStatus('reading_files');
-          } else if (accumulatedText.includes('<write_file') || accumulatedText.includes('<replace_in_file')) {
-            setCoderStatus('writing_code');
-          } else if (accumulatedText.includes('<execute_command')) {
-            setCoderStatus('executing_command');
+          if (!isLlmTest) {
+            if (accumulatedText.includes('<read_file')) {
+              setCoderStatus('reading_files');
+            } else if (accumulatedText.includes('<write_file') || accumulatedText.includes('<replace_in_file')) {
+              setCoderStatus('writing_code');
+            } else if (accumulatedText.includes('<execute_command')) {
+              setCoderStatus('executing_command');
+            }
           }
         },
         onComplete: async (fullText) => {
+          if (isLlmTest) {
+            updateLastCoderMessage(fullText, false);
+            setCoderIsStreaming(false);
+            setCoderStatus('idle');
+            recordAgentEvent({
+              type: 'task_completed',
+              description: `Advisory response on "${userText.slice(0, 50)}"`,
+              isMock: false,
+              data: { topic: userText.slice(0, 50), mode: 'llm_test' },
+            });
+            return;
+          }
+
           const parsedTools = DualAgentRuntime.parseToolCalls(fullText);
+          const toolCallItems: ToolCallItem[] = [];
 
           if (parsedTools.length > 0) {
             setCoderStatus('writing_code');
@@ -237,6 +263,16 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                   });
                 }
               );
+
+              toolCallItems.push({
+                id: `tc-${Date.now()}-${toolCallItems.length}`,
+                name: tool.name as any,
+                parameters: tool.parameters,
+                output: toolResult.output,
+                error: toolResult.error,
+                status: toolResult.success ? 'completed' : 'failed',
+                requiresConfirmation: false,
+              });
 
               // Pass every real tool execution through the unified shared-context pipeline
               if (tool.name === 'write_file' || tool.name === 'replace_in_file') {
@@ -283,7 +319,9 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
             }
           }
 
-          updateLastCoderMessage(fullText, false);
+          // Clean prose by stripping raw XML tool tags so the conversation displays natural text with structured cards
+          const cleanText = DualAgentRuntime.stripToolCalls(fullText) || (parsedTools.length > 0 ? 'Executed the requested development operations:' : fullText);
+          updateLastCoderMessage(cleanText, false, toolCallItems.length > 0 ? toolCallItems : undefined);
           setCoderIsStreaming(false);
           setCoderStatus('idle');
 
@@ -418,6 +456,27 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reset</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* LLM Test Mode Advisory Bar */}
+        {workspaceMode === 'llm_test' && (
+          <div className="px-3 py-1.5 bg-blue-950/25 border-b border-blue-900/40 flex items-center justify-between text-xs flex-shrink-0 animate-in fade-in duration-150">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+              <span className="text-[11px] font-mono text-blue-300 font-semibold">LLM Test Mode</span>
+              <span className="text-[10px] text-[#8b949e] hidden sm:inline">(Conversational code testing & advisory; filesystem tools paused)</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setWorkspaceMode('full_integration')}
+                className="flex items-center gap-1 px-2.5 py-0.5 rounded bg-blue-600/30 hover:bg-blue-600/50 border border-blue-500/50 text-blue-200 text-[11px] font-medium transition-colors"
+                title="Switch to Full Integration Mode with autonomous file and command tools"
+              >
+                <span>Enable Autonomous Tools ↗</span>
               </button>
             </div>
           </div>

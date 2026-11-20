@@ -86,7 +86,11 @@ ${unresErrors.length > 0
 #### 4. Research Recommendations
 1. **Security & Input Sanitization**: Ensure credential inputs are sanitized and protected against brute-force attacks.
 2. **State Decoupling**: Maintain authentication token lifecycle independently from UI component rendering.
-3. **Automated Testing**: Add end-to-end integration tests for authentication transitions.`;
+3. **Automated Testing**: Add end-to-end integration tests for authentication transitions.
+
+[RECOMMENDATION: Implement End-to-End Authentication Tests]
+Add automated integration tests in src/components/auth/Login.test.tsx to verify that Login component rendering, useAuth state transitions, and error recovery work reliably across builds.
+[/RECOMMENDATION]`;
     }
 
     // 3. General Fallback with Context

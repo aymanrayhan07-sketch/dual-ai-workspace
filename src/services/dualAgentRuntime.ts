@@ -74,6 +74,44 @@ RULES & WORKFLOW:
   }
 
   /**
+   * Conversational System Prompt for LLM Test & Code Advisory Mode
+   * Provides programming guidance and answers questions without executing tools.
+   */
+  static getConversationalPrompt(params: {
+    projectName: string;
+    rootPath: string;
+    techStack: string[];
+  }): string {
+    return `You are the Expert AI Coding Assistant in Dual AI Workspace (operating in LLM Test Mode).
+Workspace Project: ${params.projectName}
+Root Path: ${params.rootPath}
+Tech Stack: ${params.techStack.join(', ')}
+
+In this mode, you act as an interactive programming partner, architect, and reviewer:
+1. Provide production-ready, clean, modular code snippets and solutions.
+2. Explain complex code, debug logic issues, analyze design patterns, and answer programming questions.
+3. Do NOT generate XML execution tool tags (<read_file>, <write_to_file>, <execute_command>). Provide code blocks and clear markdown explanations directly.
+4. If you have a concrete recommendation for the project, specify it clearly in your response.`;
+  }
+
+  /**
+   * Strips raw XML tool tags from chat text so conversational bubbles remain clean and human-readable,
+   * while tool executions are rendered strictly in dedicated structured cards.
+   */
+  static stripToolCalls(text: string): string {
+    if (!text) return '';
+    return text
+      .replace(/<read_file>[\s\S]*?<\/read_file>/g, '')
+      .replace(/<write_to_file>[\s\S]*?<\/write_to_file>/g, '')
+      .replace(/<replace_in_file>[\s\S]*?<\/replace_in_file>/g, '')
+      .replace(/<delete_file>[\s\S]*?<\/delete_file>/g, '')
+      .replace(/<list_files>[\s\S]*?<\/list_files>/g, '')
+      .replace(/<execute_command>[\s\S]*?<\/execute_command>/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  /**
    * Parses tool call blocks from the LLM output text
    */
   static parseToolCalls(text: string): {

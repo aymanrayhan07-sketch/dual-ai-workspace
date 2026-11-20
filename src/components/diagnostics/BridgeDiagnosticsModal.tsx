@@ -28,6 +28,8 @@ export const BridgeDiagnosticsModal: React.FC = () => {
   const {
     isDiagnosticsOpen,
     setIsDiagnosticsOpen,
+    workspaceMode,
+    setWorkspaceMode,
     isMockMode,
     setIsMockMode,
     diagnostics,
@@ -84,11 +86,13 @@ export const BridgeDiagnosticsModal: React.FC = () => {
                   Shared Context Bridge Diagnostics
                 </h2>
                 <span className={`text-[10px] font-mono px-2 py-0.5 rounded border font-semibold ${
-                  isMockMode 
-                    ? 'bg-amber-950/80 text-amber-300 border-amber-800' 
+                  workspaceMode === 'demo'
+                    ? 'bg-amber-950/80 text-amber-300 border-amber-800'
+                    : workspaceMode === 'llm_test'
+                    ? 'bg-blue-950/80 text-blue-300 border-blue-800'
                     : 'bg-emerald-950/80 text-emerald-300 border-emerald-800'
                 }`}>
-                  {isMockMode ? 'MOCK MODE (NO API KEYS)' : 'REAL MODE (LIVE BYOK)'}
+                  {workspaceMode === 'demo' ? 'DEMO MODE (NO KEYS)' : workspaceMode === 'llm_test' ? 'LLM TEST MODE' : 'FULL INTEGRATION'}
                 </span>
               </div>
               <p className="text-[11px] text-[#8b949e]">
@@ -98,24 +102,33 @@ export const BridgeDiagnosticsModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Mode Switcher */}
-            <button
-              onClick={() => setIsMockMode(!isMockMode)}
-              className="flex items-center gap-1.5 px-3 py-1 rounded bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-xs text-white transition-colors"
-              title="Toggle between Mock Mode and Real Mode"
-            >
-              {isMockMode ? (
-                <>
-                  <ToggleLeft className="w-4 h-4 text-amber-400" />
-                  <span className="text-[11px]">Switch to Real Mode</span>
-                </>
-              ) : (
-                <>
-                  <ToggleRight className="w-4 h-4 text-emerald-400" />
-                  <span className="text-[11px]">Switch to Mock Mode</span>
-                </>
-              )}
-            </button>
+            {/* 3-Mode Selector */}
+            <div className="flex items-center bg-[#21262d] border border-[#30363d] rounded-lg p-0.5 text-[11px] font-mono">
+              <button
+                onClick={() => setWorkspaceMode('demo')}
+                className={`px-2 py-0.5 rounded ${
+                  workspaceMode === 'demo' ? 'bg-amber-600 text-white font-semibold' : 'text-[#8b949e] hover:text-white'
+                }`}
+              >
+                Demo
+              </button>
+              <button
+                onClick={() => setWorkspaceMode('llm_test')}
+                className={`px-2 py-0.5 rounded ${
+                  workspaceMode === 'llm_test' ? 'bg-blue-600 text-white font-semibold' : 'text-[#8b949e] hover:text-white'
+                }`}
+              >
+                LLM Test
+              </button>
+              <button
+                onClick={() => setWorkspaceMode('full_integration')}
+                className={`px-2 py-0.5 rounded ${
+                  workspaceMode === 'full_integration' ? 'bg-emerald-600 text-white font-semibold' : 'text-[#8b949e] hover:text-white'
+                }`}
+              >
+                Full
+              </button>
+            </div>
 
             <button
               onClick={() => setIsDiagnosticsOpen(false)}
@@ -546,10 +559,21 @@ export const BridgeDiagnosticsModal: React.FC = () => {
 
                   <button
                     onClick={() => MockAgentSimulator.step7_CompleteTask()}
-                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-[#30363d] rounded-lg text-left text-white transition-colors sm:col-span-2"
+                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-[#30363d] rounded-lg text-left text-white transition-colors"
                   >
                     <div className="font-medium text-purple-300">7. Complete Task</div>
-                    <div className="text-[10px] text-[#8b949e]">Mark task completed & sync bridge</div>
+                    <div className="text-[10px] text-[#8b949e]">Mark task completed &amp; sync bridge</div>
+                  </button>
+
+                  <button
+                    onClick={() => MockAgentSimulator.step8_TransferRecommendationToCoder()}
+                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-purple-500/60 rounded-lg text-left text-white transition-colors"
+                  >
+                    <div className="font-medium text-purple-300 flex items-center justify-between">
+                      <span>8. Transfer Recommendation</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-purple-400" />
+                    </div>
+                    <div className="text-[10px] text-purple-300/80">Approve &amp; stage in Coding Agent queue</div>
                   </button>
                 </div>
               </div>

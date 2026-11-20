@@ -32,6 +32,8 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
     activeProjectPath, 
     setActiveProject, 
     sharedContext,
+    workspaceMode,
+    setWorkspaceMode,
     isMockMode,
     setIsMockMode,
     setIsDiagnosticsOpen
@@ -109,21 +111,49 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
         </div>
       </div>
 
-      {/* Center: Mode Toggle, Shared Context Pill & Diagnostics */}
+      {/* Center: 3-Mode Operating Selector, Shared Context Pill & Diagnostics */}
       <div className="flex items-center gap-2">
-        {/* Mode Toggle Button */}
-        <button
-          onClick={() => setIsMockMode(!isMockMode)}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-mono transition-colors ${
-            isMockMode
-              ? 'bg-amber-950/60 hover:bg-amber-950 text-amber-300 border-amber-800'
-              : 'bg-emerald-950/60 hover:bg-emerald-950 text-emerald-300 border-emerald-800'
-          }`}
-          title="Click to toggle Mock Mode / Real Mode"
-        >
-          <span className={`w-1.5 h-1.5 rounded-full ${isMockMode ? 'bg-amber-400' : 'bg-emerald-400'}`} />
-          <span className="font-semibold">{isMockMode ? 'MOCK MODE' : 'REAL MODE'}</span>
-        </button>
+        {/* 3-Mode Segmented Selector (Demo / LLM Test / Full Integration) */}
+        <div className="flex items-center bg-[#161b22] border border-[#30363d] rounded-full p-0.5 text-[11px] font-mono shadow-sm">
+          <button
+            onClick={() => setWorkspaceMode('demo')}
+            className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full transition-all ${
+              workspaceMode === 'demo'
+                ? 'bg-amber-950/80 text-amber-300 border border-amber-700/80 font-semibold shadow-sm'
+                : 'text-[#8b949e] hover:text-white'
+            }`}
+            title="Demo Mode: Simulated development activities & mock bridge. No API keys required."
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${workspaceMode === 'demo' ? 'bg-amber-400' : 'bg-transparent'}`} />
+            <span>Demo Mode</span>
+          </button>
+
+          <button
+            onClick={() => setWorkspaceMode('llm_test')}
+            className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full transition-all ${
+              workspaceMode === 'llm_test'
+                ? 'bg-blue-950/80 text-blue-300 border border-blue-700/80 font-semibold shadow-sm'
+                : 'text-[#8b949e] hover:text-white'
+            }`}
+            title="LLM Test Mode: Interactive natural chat with live models in both panels (no autonomous tool actions)."
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${workspaceMode === 'llm_test' ? 'bg-blue-400' : 'bg-transparent'}`} />
+            <span>LLM Test</span>
+          </button>
+
+          <button
+            onClick={() => setWorkspaceMode('full_integration')}
+            className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full transition-all ${
+              workspaceMode === 'full_integration'
+                ? 'bg-emerald-950/80 text-emerald-300 border border-emerald-700/80 font-semibold shadow-sm'
+                : 'text-[#8b949e] hover:text-white'
+            }`}
+            title="Full Integration Mode: Autonomous coding agent with file/terminal tools + research assistant + shared-context bridge."
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${workspaceMode === 'full_integration' ? 'bg-emerald-400' : 'bg-transparent'}`} />
+            <span>Full Integration</span>
+          </button>
+        </div>
 
         {/* Shared Context Live Synchronization Pill */}
         <button

@@ -173,6 +173,11 @@ function renderFormattedText(text: string, keyPrefix: string): React.ReactNode {
             </blockquote>
           );
         }
+        // Suppress raw recommendation tags since rendered via dedicated Action Card
+        if (line.trim().startsWith('[RECOMMENDATION:') || line.trim() === '[/RECOMMENDATION]') {
+          return null;
+        }
+
         // Empty line
         if (!line.trim()) {
           return <div key={lineKey} className="h-1.5" />;
