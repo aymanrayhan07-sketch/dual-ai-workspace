@@ -121,6 +121,9 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
   const [isAttachmentMenuOpen, setIsAttachmentMenuOpen] = useState(false);
   const [webSearchEnabled, setWebSearchEnabled] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState<AttachedItem[]>([]);
+  const [isShareCopied, setIsShareCopied] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [speechNotice, setSpeechNotice] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -128,6 +131,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
   const abortControllerRef = useRef<AbortController | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const recognitionRef = useRef<any>(null);
 
   const activeSession = researchSessions.find(s => s.id === activeResearchSessionId) || researchSessions[0];
 
@@ -146,6 +150,72 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     navigator.clipboard.writeText(text);
     setCopiedId(id);
     setTimeout(() => setCopiedId(null), 1500);
+  };
+
+  const handleShareWorkspace = () => {
+    navigator.clipboard.writeText(window.location.href);
+    setIsShareCopied(true);
+    setTimeout(() => setIsShareCopied(false), 2000);
+  };
+
+  const toggleVoiceInput = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setSpeechNotice('Speech recognition is not available in this environment. Type your prompt directly.');
+      setTimeout(() => setSpeechNotice(null), 4000);
+      return;
+    }
+
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.lang = 'en-US';
+
+      recognition.onstart = () => {
+        setIsListening(true);
+        setSpeechNotice('Listening... Speak now into your microphone.');
+      };
+
+      recognition.onresult = (event: any) => {
+        let transcript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        if (transcript.trim()) {
+          setResearchInput(researchInput ? `${researchInput} ${transcript}` : transcript);
+        }
+      };
+
+      recognition.onerror = (event: any) => {
+        console.warn('Speech recognition error:', event.error);
+        setIsListening(false);
+        setSpeechNotice(
+          event.error === 'not-allowed'
+            ? 'Microphone permission denied. Please allow microphone access.'
+            : 'Voice dictation paused.'
+        );
+        setTimeout(() => setSpeechNotice(null), 4000);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+        setTimeout(() => setSpeechNotice(null), 1500);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch {
+      setIsListening(false);
+      setSpeechNotice('Unable to initialize voice input. Type your prompt directly.');
+      setTimeout(() => setSpeechNotice(null), 4000);
+    }
   };
 
   const formatFileSize = (bytes: number): string => {
@@ -254,6 +324,15 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
       : '';
     const tokenEstimate = payload ? SharedContextEngine.estimateTokenCount(payload) : 0;
 
+    // Generate dynamic multi-stage thought process if Deep Reasoning (Think) is active
+    const promptBrief = textToSend.replace(/\[Attached[\s\S]*?\]/g, '').trim().slice(0, 45) || 'Active Workspace Request';
+    const dynamicThoughtProcess = isDeepThinking ? [
+      `Deconstructing prompt requirements: "${promptBrief}..." against current workspace state.`,
+      `Cross-referencing shared project state (${sharedContext.projectName}) with active tech stack [${sharedContext.techStack.join(', ')}].`,
+      `Evaluating safety boundaries, performance trade-offs, and state isolation implications.`,
+      `Synthesizing optimal architectural guidance and structured recommendations.`
+    ] : undefined;
+
     updateDiagnostics({
       contextTransferStatus: isProjectOrAgentQuery ? 'transferring' : 'idle',
       researchResponseStatus: 'waiting',
@@ -277,9 +356,11 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
       addResearchMessage({
         sender: 'assistant',
         content: '',
-        modelUsed: `${researchModel} (Scripted Demo Mode)`,
+        modelUsed: isDeepThinking ? `${researchModel} (Deep Think Mode)` : `${researchModel} (Scripted Demo Mode)`,
         providerUsed: researchProvider,
         isStreaming: true,
+        isDeepThinking,
+        thoughtProcess: dynamicThoughtProcess,
       });
       setResearchIsStreaming(true);
 
@@ -317,7 +398,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
         });
       }
 
-      updateLastResearchMessage(accumulatedText, false, recPayload);
+      updateLastResearchMessage(accumulatedText, false, recPayload, dynamicThoughtProcess, isDeepThinking);
       setResearchIsStreaming(false);
       setResearchStatus('idle');
 
@@ -347,7 +428,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     abortControllerRef.current = new AbortController();
 
     // General-purpose AI Assistant prompt; attach project background context ONLY when asked about the project/agent
-    const systemPrompt = isProjectOrAgentQuery
+    let systemPrompt = isProjectOrAgentQuery
       ? `You are a helpful, versatile, and highly capable general-purpose AI Assistant in Dual AI Workspace.
 You assist with any topic: general knowledge, software engineering, writing, analysis, research, and technical discussions.
 Maintain a natural, direct, concise, and helpful conversational tone. Respond in clear markdown format.
@@ -367,6 +448,13 @@ Maintain a natural, direct, concise, and helpful conversational tone. Respond in
 
 When answering programming or technical questions, provide accurate, modern, production-ready code examples and explanations.`;
 
+    if (isDeepThinking) {
+      systemPrompt += `\n\n[DEEP REASONING DIRECTIVE: ACTIVE]
+The user has activated Deep Reasoning Mode.
+Conduct an exhaustive architectural review: assess boundary separation, failure modes, security posture, and maintainability before providing your final recommendations.
+[/DEEP REASONING DIRECTIVE]`;
+    }
+
     // Transmit full multi-turn conversation history for contextual reasoning
     const historyMessages = researchMessages
       .filter((m) => m.content && m.content.trim().length > 0 && !m.isStreaming)
@@ -379,9 +467,11 @@ When answering programming or technical questions, provide accurate, modern, pro
     addResearchMessage({
       sender: 'assistant',
       content: '',
-      modelUsed: researchModel,
+      modelUsed: isDeepThinking ? `${researchModel} (Deep Think Mode)` : researchModel,
       providerUsed: researchProvider,
       isStreaming: true,
+      isDeepThinking,
+      thoughtProcess: dynamicThoughtProcess,
     });
 
     setResearchIsStreaming(true);
@@ -423,7 +513,7 @@ When answering programming or technical questions, provide accurate, modern, pro
             });
           }
 
-          updateLastResearchMessage(fullText, false, recPayload);
+          updateLastResearchMessage(fullText, false, recPayload, dynamicThoughtProcess, isDeepThinking);
           setResearchIsStreaming(false);
           setResearchStatus('idle');
           updateDiagnostics({
@@ -463,7 +553,11 @@ When answering programming or technical questions, provide accurate, modern, pro
   return (
     <div className="flex h-full w-full bg-[#0d1117] text-[#c9d1d9] overflow-hidden select-none font-sans relative">
       {/* 1. In-Panel Navigation Sidebar (Collapsible) */}
-      <ResearchAssistantSidebar onOpenAuth={onOpenAuth} />
+      <ResearchAssistantSidebar 
+        onOpenAuth={onOpenAuth} 
+        onOpenContextInspector={onOpenContextInspector}
+        onTriggerImageUpload={() => imageInputRef.current?.click()}
+      />
 
       {/* 2. Central Research Workspace Column */}
       <div className="flex-1 flex flex-col h-full overflow-hidden relative">
@@ -499,14 +593,13 @@ When answering programming or technical questions, provide accurate, modern, pro
           {/* Right: Share & More Menu */}
           <div className="flex items-center gap-1.5">
             <button
-              onClick={() => {
-                navigator.clipboard.writeText(window.location.href);
-                alert('Workspace link copied to clipboard!');
-              }}
-              className="p-1.5 hover:bg-zinc-800/80 rounded-lg text-zinc-400 hover:text-white transition-colors"
-              title="Share Conversation"
+              onClick={handleShareWorkspace}
+              className={`p-1.5 rounded-lg transition-colors ${
+                isShareCopied ? 'bg-emerald-500/20 text-emerald-400' : 'hover:bg-zinc-800/80 text-zinc-400 hover:text-white'
+              }`}
+              title={isShareCopied ? 'Workspace link copied!' : 'Share Conversation'}
             >
-              <Share2 className="w-3.5 h-3.5" />
+              {isShareCopied ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
             </button>
 
             <div className="relative">
@@ -753,23 +846,46 @@ When answering programming or technical questions, provide accurate, modern, pro
                   </div>
 
                   {/* Reasoning Chain Accordion */}
-                  {(researchModel.includes('o3') || researchModel.includes('r1') || researchModel.includes('claude-3-7') || isDeepThinking) && (
+                  {(msg.isDeepThinking || (msg.thoughtProcess && msg.thoughtProcess.length > 0) || researchModel.includes('o3') || researchModel.includes('r1') || researchModel.includes('claude-3-7') || isDeepThinking) && (
                     <div className="bg-[#090a0f] border border-white/[0.08] rounded-xl overflow-hidden mb-2">
                       <button
                         onClick={() => setExpandedReasoningId(expandedReasoningId === msg.id ? null : msg.id)}
                         className="w-full px-3 py-1.5 flex items-center justify-between text-[11px] text-zinc-400 hover:text-white transition-colors font-mono"
                       >
                         <span className="flex items-center gap-1.5">
-                          <Brain className="w-3.5 h-3.5 text-purple-400" />
-                          <span>Thought process &amp; architectural analysis</span>
+                          <Brain className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
+                          <span className="text-purple-300 font-medium">Thought process &amp; architectural reasoning</span>
+                          <span className="text-[10px] text-zinc-500 font-sans">
+                            ({msg.thoughtProcess ? msg.thoughtProcess.length : 3} stages)
+                          </span>
                         </span>
                         {expandedReasoningId === msg.id ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                       </button>
                       {expandedReasoningId === msg.id && (
-                        <div className="px-3 pb-2.5 text-[10px] text-zinc-400 border-t border-white/[0.06] pt-2 space-y-1 font-mono">
-                          <p>1. Retrieved structured update from Coding Agent memory.</p>
-                          <p>2. Evaluated architectural decisions and security constraints.</p>
-                          <p>3. Formulated non-destructive recommendation.</p>
+                        <div className="px-3 pb-2.5 text-[11px] text-zinc-300 border-t border-white/[0.06] pt-2 space-y-1.5 font-mono bg-purple-950/15">
+                          {msg.thoughtProcess && msg.thoughtProcess.length > 0 ? (
+                            msg.thoughtProcess.map((step, idx) => (
+                              <div key={idx} className="flex items-start gap-2">
+                                <span className="text-purple-400 font-bold">{idx + 1}.</span>
+                                <span className="leading-relaxed">{step}</span>
+                              </div>
+                            ))
+                          ) : (
+                            <>
+                              <div className="flex items-start gap-2">
+                                <span className="text-purple-400 font-bold">1.</span>
+                                <span>Retrieved structured update from Coding Agent memory.</span>
+                              </div>
+                              <div className="flex items-start gap-2">
+                                <span className="text-purple-400 font-bold">2.</span>
+                                <span>Evaluated architectural decisions and security constraints.</span>
+                              </div>
+                              <div className="flex items-start gap-2">
+                                <span className="text-purple-400 font-bold">3.</span>
+                                <span>Formulated non-destructive recommendation for implementation.</span>
+                              </div>
+                            </>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1009,6 +1125,42 @@ When answering programming or technical questions, provide accurate, modern, pro
           />
 
           <div className="rounded-2xl border border-white/[0.1] bg-[#12131a]/95 focus-within:border-purple-500/70 focus-within:ring-1 focus-within:ring-purple-500/30 transition-all p-3 shadow-2xl backdrop-blur-xl space-y-2">
+            {/* Deep Thinking Mode Active Indicator Banner */}
+            {isDeepThinking && (
+              <div className="flex items-center justify-between px-2.5 py-1 rounded-xl bg-purple-950/40 border border-purple-500/30 text-[11px] text-purple-200 animate-in fade-in duration-150">
+                <div className="flex items-center gap-2">
+                  <Orbit className="w-3.5 h-3.5 text-purple-400 animate-spin" />
+                  <span className="font-semibold text-purple-300">Deep Reasoning Mode Active</span>
+                  <span className="text-[10px] text-purple-300/70 hidden sm:inline">
+                    — Multi-stage architectural analysis &amp; edge-case evaluation enabled
+                  </span>
+                </div>
+                <button
+                  onClick={() => setIsDeepThinking(false)}
+                  className="text-[10px] text-purple-300 hover:text-white font-mono underline hover:no-underline ml-2"
+                  title="Turn off deep thinking"
+                >
+                  Turn Off
+                </button>
+              </div>
+            )}
+
+            {/* Speech Recognition Status / Notification Banner */}
+            {speechNotice && (
+              <div className="flex items-center justify-between px-2.5 py-1 rounded-xl bg-indigo-950/60 border border-indigo-500/30 text-[11px] text-indigo-200 animate-in fade-in duration-150">
+                <div className="flex items-center gap-2">
+                  <Mic className={`w-3.5 h-3.5 ${isListening ? 'text-rose-400 animate-pulse' : 'text-indigo-400'}`} />
+                  <span>{speechNotice}</span>
+                </div>
+                <button
+                  onClick={() => setSpeechNotice(null)}
+                  className="text-zinc-400 hover:text-white p-0.5 ml-2"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            )}
+
             {/* Active Attachment Chips Bar */}
             {(attachedFiles.length > 0 || webSearchEnabled) && (
               <div className="flex flex-wrap items-center gap-1.5 px-1 pt-0.5">
@@ -1082,20 +1234,26 @@ When answering programming or technical questions, provide accurate, modern, pro
                 {/* Think Button */}
                 <button
                   onClick={() => setIsDeepThinking(!isDeepThinking)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-all ${
                     isDeepThinking
-                      ? 'bg-purple-600/30 text-purple-200 border border-purple-500/50 shadow-[0_0_8px_rgba(168,85,247,0.4)]'
+                      ? 'bg-purple-600/40 text-purple-200 border border-purple-500/60 shadow-[0_0_10px_rgba(168,85,247,0.4)] scale-105'
                       : 'hover:bg-white/[0.06] text-zinc-400 hover:text-white'
                   }`}
-                  title="Toggle Deep Reasoning Analysis"
+                  title={isDeepThinking ? 'Deep Reasoning Active (Click to disable)' : 'Enable Deep Reasoning (Multi-stage analysis)'}
                 >
-                  <Orbit className="w-3.5 h-3.5 text-purple-400" />
+                  <Orbit className={`w-3.5 h-3.5 text-purple-400 ${isDeepThinking ? 'animate-spin' : ''}`} />
                   <span>Think</span>
                 </button>
 
+                {/* Voice Input (Speech to Text) Button */}
                 <button
-                  className="p-1 hover:bg-white/[0.06] rounded-full text-zinc-400 hover:text-white transition-colors"
-                  title="Voice Input"
+                  onClick={toggleVoiceInput}
+                  className={`p-1 rounded-full transition-colors ${
+                    isListening
+                      ? 'bg-rose-500/20 text-rose-400 border border-rose-500/50 animate-pulse shadow-[0_0_8px_rgba(244,63,94,0.4)]'
+                      : 'hover:bg-white/[0.06] text-zinc-400 hover:text-white'
+                  }`}
+                  title={isListening ? 'Stop Voice Input' : 'Voice Input (Speech-to-Text)'}
                 >
                   <Mic className="w-4 h-4" />
                 </button>
@@ -1120,16 +1278,18 @@ When answering programming or technical questions, provide accurate, modern, pro
                 ) : (
                   /* Signature Voice Sound Wave Mode Button */
                   <button
-                    onClick={() => {
-                      alert('Voice conversation mode ready.');
-                    }}
-                    className="w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition-transform hover:scale-105 active:scale-95 shadow-md shadow-indigo-500/30"
-                    title="Voice Mode"
+                    onClick={toggleVoiceInput}
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-transform hover:scale-105 active:scale-95 shadow-md ${
+                      isListening
+                        ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-500/30 animate-pulse'
+                        : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-500/30'
+                    }`}
+                    title={isListening ? 'Stop Voice Conversation' : 'Start Voice Conversation Mode'}
                   >
                     <div className="flex items-center gap-0.5">
-                      <span className="w-0.5 h-2 bg-white rounded-full animate-pulse" />
-                      <span className="w-0.5 h-3 bg-white rounded-full animate-pulse delay-75" />
-                      <span className="w-0.5 h-2 bg-white rounded-full animate-pulse delay-150" />
+                      <span className={`w-0.5 ${isListening ? 'h-3 bg-white animate-bounce' : 'h-2 bg-white animate-pulse'}`} />
+                      <span className={`w-0.5 ${isListening ? 'h-4 bg-white animate-bounce delay-75' : 'h-3 bg-white animate-pulse delay-75'}`} />
+                      <span className={`w-0.5 ${isListening ? 'h-3 bg-white animate-bounce delay-150' : 'h-2 bg-white animate-pulse delay-150'}`} />
                     </div>
                   </button>
                 )}

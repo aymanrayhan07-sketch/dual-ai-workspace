@@ -39,7 +39,9 @@ export const CodingAgentSidebar: React.FC<CodingAgentSidebarProps> = ({
     archiveCoderSession,
     activeProjectName,
     activeProjectPath,
-    sharedContext
+    sharedContext,
+    setCoderInput,
+    setCoderViewMode,
   } = useWorkspaceStore();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -112,21 +114,36 @@ export const CodingAgentSidebar: React.FC<CodingAgentSidebarProps> = ({
 
       {/* 2. Standard Navigation Sections (Automations, Customizations, Projects) */}
       <div className="py-2 border-b border-white/[0.06] space-y-0.5 px-2">
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-zinc-400 hover:text-white transition-colors">
+        <button
+          onClick={() => {
+            setCoderInput('/automation ');
+            setCoderViewMode('chat');
+          }}
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] text-zinc-400 hover:text-white transition-colors text-left"
+          title="Configure background automation or scheduled agent task"
+        >
           <Cpu className="w-3.5 h-3.5 text-amber-400" />
           <span>Automations</span>
-        </div>
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-zinc-400 hover:text-white transition-colors">
+        </button>
+        <button
+          onClick={onOpenSettings}
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] text-zinc-400 hover:text-white transition-colors text-left"
+          title="Configure API keys, model rules, and customizations"
+        >
           <Sparkles className="w-3.5 h-3.5 text-purple-400" />
           <span>Customizations</span>
-        </div>
-        <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-zinc-400 hover:text-white transition-colors">
+        </button>
+        <button
+          onClick={() => setCoderViewMode('files')}
+          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] text-zinc-400 hover:text-white transition-colors text-left"
+          title="Explore workspace project files"
+        >
           <div className="flex items-center gap-2 truncate">
             <FolderGit2 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
             <span className="truncate">{activeProjectName}</span>
           </div>
           <ChevronRight className="w-3.5 h-3.5 flex-shrink-0 text-zinc-600" />
-        </div>
+        </button>
       </div>
 
       {/* 3. Search Bar for Conversations */}

@@ -49,6 +49,8 @@ export interface ChatMessage {
   modelUsed?: string;
   providerUsed?: AIProvider;
   isStreaming?: boolean;
+  isDeepThinking?: boolean;
+  thoughtProcess?: string[];
   toolCalls?: ToolCallItem[];
   recommendationPayload?: {
     id: string;

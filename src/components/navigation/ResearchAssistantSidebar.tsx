@@ -22,10 +22,14 @@ import { ConversationSession } from '../../types';
 
 interface ResearchAssistantSidebarProps {
   onOpenAuth: () => void;
+  onOpenContextInspector?: () => void;
+  onTriggerImageUpload?: () => void;
 }
 
 export const ResearchAssistantSidebar: React.FC<ResearchAssistantSidebarProps> = ({
   onOpenAuth,
+  onOpenContextInspector,
+  onTriggerImageUpload,
 }) => {
   const { 
     isRightSidebarOpen, 
@@ -108,17 +112,25 @@ export const ResearchAssistantSidebar: React.FC<ResearchAssistantSidebarProps> =
 
       {/* 2. Secondary Navigation (Images, Projects) */}
       <div className="py-2 border-b border-white/[0.06] space-y-0.5 px-2">
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-zinc-400 hover:text-white transition-colors">
+        <button
+          onClick={onTriggerImageUpload}
+          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] text-zinc-400 hover:text-white transition-colors text-left"
+          title="Attach or inspect screenshot/image"
+        >
           <ImageIcon className="w-3.5 h-3.5 text-blue-400" />
           <span>Images</span>
-        </div>
-        <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] cursor-pointer text-zinc-400 hover:text-white transition-colors">
+        </button>
+        <button
+          onClick={onOpenContextInspector}
+          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg hover:bg-white/[0.04] text-zinc-400 hover:text-white transition-colors text-left"
+          title="Inspect shared project context & touched files"
+        >
           <div className="flex items-center gap-2 truncate">
             <Layers className="w-3.5 h-3.5 text-purple-400 flex-shrink-0" />
             <span className="truncate">Projects</span>
           </div>
           <span className="text-[10px] text-zinc-600 font-mono">1 active</span>
-        </div>
+        </button>
       </div>
 
       {/* 3. Search Bar */}

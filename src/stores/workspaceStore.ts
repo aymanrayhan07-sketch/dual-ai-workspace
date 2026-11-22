@@ -99,7 +99,13 @@ interface WorkspaceState {
   setResearchInput: (input: string) => void;
   researchMessages: ChatMessage[];
   addResearchMessage: (msg: Omit<ChatMessage, 'id' | 'timestamp'>) => void;
-  updateLastResearchMessage: (content: string, isStreaming?: boolean, recommendationPayload?: ChatMessage['recommendationPayload']) => void;
+  updateLastResearchMessage: (
+    content: string, 
+    isStreaming?: boolean, 
+    recommendationPayload?: ChatMessage['recommendationPayload'],
+    thoughtProcess?: string[],
+    isDeepThinking?: boolean
+  ) => void;
   clearResearchMessages: () => void;
   researchStatus: 'idle' | 'thinking';
   setResearchStatus: (status: 'idle' | 'thinking') => void;
@@ -762,7 +768,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       };
     });
   },
-  updateLastResearchMessage: (content, isStreaming = false, recommendationPayload) => {
+  updateLastResearchMessage: (content, isStreaming = false, recommendationPayload, thoughtProcess, isDeepThinking) => {
     set((state) => {
       if (state.researchMessages.length === 0) return state;
       const msgs = [...state.researchMessages];
@@ -772,6 +778,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         content,
         isStreaming,
         ...(recommendationPayload !== undefined ? { recommendationPayload } : {}),
+        ...(thoughtProcess !== undefined ? { thoughtProcess } : {}),
+        ...(isDeepThinking !== undefined ? { isDeepThinking } : {}),
       };
       return { researchMessages: msgs };
     });

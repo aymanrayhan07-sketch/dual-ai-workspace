@@ -21,6 +21,7 @@ export const CodingAgentUtilityPanel: React.FC = () => {
     isLeftUtilityOpen, 
     setIsLeftUtilityOpen, 
     setCoderViewMode,
+    setIsQuickFileFinderOpen,
     sharedContext,
     openFileInEditor,
     previewUrl,
@@ -91,8 +92,9 @@ export const CodingAgentUtilityPanel: React.FC = () => {
         </button>
 
         <button
-          onClick={() => setCoderViewMode('files')}
+          onClick={() => setIsQuickFileFinderOpen(true)}
           className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl hover:bg-white/[0.04] text-zinc-300 hover:text-white transition-all text-left"
+          title="Quick File Finder (Ctrl+P)"
         >
           <FolderOpen className="w-4 h-4 text-amber-400" />
           <span>Open File</span>
