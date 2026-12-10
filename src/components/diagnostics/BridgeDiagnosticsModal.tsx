@@ -20,7 +20,6 @@ import {
   ToggleRight
 } from 'lucide-react';
 import React, { useState } from 'react';
-import { MockAgentSimulator, SimulationProgress } from '../../services/mockAgentSimulator';
 import { SharedContextEngine } from '../../services/sharedContextEngine';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 
@@ -39,9 +38,7 @@ export const BridgeDiagnosticsModal: React.FC = () => {
 
   const [copiedPayload, setCopiedPayload] = useState(false);
   const [showRawPayload, setShowRawPayload] = useState(false);
-  const [activeTab, setActiveTab] = useState<'pipeline' | 'events' | 'payload' | 'testing'>('pipeline');
-  const [simulationProgress, setSimulationProgress] = useState<SimulationProgress | null>(null);
-  const [isSimulating, setIsSimulating] = useState(false);
+  const [activeTab, setActiveTab] = useState<'pipeline' | 'events' | 'payload'>('pipeline');
 
   if (!isDiagnosticsOpen) return null;
 
@@ -52,17 +49,6 @@ export const BridgeDiagnosticsModal: React.FC = () => {
     navigator.clipboard.writeText(currentPayload);
     setCopiedPayload(true);
     setTimeout(() => setCopiedPayload(false), 1500);
-  };
-
-  const handleRunTestScenario = async () => {
-    setIsSimulating(true);
-    try {
-      await MockAgentSimulator.runFullScenario((progress) => {
-        setSimulationProgress(progress);
-      });
-    } finally {
-      setIsSimulating(false);
-    }
   };
 
   const formatTimestamp = (ts: number | null) => {
@@ -86,13 +72,11 @@ export const BridgeDiagnosticsModal: React.FC = () => {
                   Shared Context Bridge Diagnostics
                 </h2>
                 <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border font-medium ${
-                  workspaceMode === 'demo'
-                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                    : workspaceMode === 'llm_test'
+                  workspaceMode === 'llm_test'
                     ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
                     : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                 }`}>
-                  {workspaceMode === 'demo' ? 'DEMO MODE' : workspaceMode === 'llm_test' ? 'LLM TEST' : 'FULL INTEGRATION'}
+                  {workspaceMode === 'llm_test' ? 'CHAT ONLY' : 'FULL AGENT'}
                 </span>
               </div>
               <p className="text-[11px] text-zinc-400">
@@ -102,23 +86,15 @@ export const BridgeDiagnosticsModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
-            {/* 3-Mode Selector */}
+            {/* 2-Mode Selector */}
             <div className="flex items-center bg-zinc-900 border border-white/[0.08] rounded-full p-0.5 text-[11px] font-sans">
-              <button
-                onClick={() => setWorkspaceMode('demo')}
-                className={`px-2.5 py-0.5 rounded-full transition-all ${
-                  workspaceMode === 'demo' ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium' : 'text-zinc-400 hover:text-white'
-                }`}
-              >
-                Demo
-              </button>
               <button
                 onClick={() => setWorkspaceMode('llm_test')}
                 className={`px-2.5 py-0.5 rounded-full transition-all ${
                   workspaceMode === 'llm_test' ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40 font-medium' : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                LLM Test
+                Chat Only
               </button>
               <button
                 onClick={() => setWorkspaceMode('full_integration')}
@@ -126,7 +102,7 @@ export const BridgeDiagnosticsModal: React.FC = () => {
                   workspaceMode === 'full_integration' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium' : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                Full
+                Full Agent
               </button>
             </div>
 
@@ -164,15 +140,7 @@ export const BridgeDiagnosticsModal: React.FC = () => {
                 activeTab === 'payload' ? 'bg-blue-600 text-white font-medium' : 'text-[#8b949e] hover:text-white'
               }`}
             >
-              Developer Payload Inspector
-            </button>
-            <button
-              onClick={() => setActiveTab('testing')}
-              className={`px-3 py-1 rounded transition-colors ${
-                activeTab === 'testing' ? 'bg-blue-600 text-white font-medium' : 'text-[#8b949e] hover:text-white'
-              }`}
-            >
-              Test Scenario Runner
+              Payload Inspector
             </button>
           </div>
 
@@ -438,144 +406,6 @@ export const BridgeDiagnosticsModal: React.FC = () => {
                 <pre className="text-[11px] text-[#c9d1d9] font-mono whitespace-pre-wrap break-all max-h-[50vh] overflow-y-auto leading-relaxed">
                   {currentPayload}
                 </pre>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 4: TEST SCENARIO RUNNER */}
-          {activeTab === 'testing' && (
-            <div className="space-y-4">
-              <div className="p-4 bg-gradient-to-r from-blue-950/40 via-indigo-950/40 to-purple-950/40 border border-blue-800/40 rounded-xl space-y-2">
-                <span className="text-xs font-semibold text-white flex items-center gap-1.5">
-                  <Play className="w-4 h-4 text-blue-400" /> Complete Test Scenario Verification
-                </span>
-                <p className="text-xs text-[#c9d1d9] leading-relaxed">
-                  Executes the full test scenario specified in the requirements:
-                  <br />
-                  1. Starts Mock Mode.
-                  <br />
-                  2. Simulates creation of `Login.tsx` component.
-                  <br />
-                  3. Updates `App.tsx` component.
-                  <br />
-                  4. Simulates `TS2304: Cannot find name 'useAuth'` error and resolves it.
-                  <br />
-                  5. Completes task and synchronizes live shared context across the bridge.
-                </p>
-
-                <div className="pt-2 flex items-center gap-3">
-                  <button
-                    onClick={handleRunTestScenario}
-                    disabled={isSimulating}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-lg text-xs font-semibold shadow-lg transition-all disabled:opacity-50"
-                  >
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>{isSimulating ? 'Running Scenario...' : 'Run Full Test Scenario'}</span>
-                  </button>
-
-                  <button
-                    onClick={resetSharedSession}
-                    disabled={isSimulating}
-                    className="px-3 py-2 bg-[#21262d] hover:bg-[#30363d] border border-[#30363d] text-white rounded-lg text-xs font-medium transition-colors"
-                  >
-                    Reset Baseline Session
-                  </button>
-                </div>
-              </div>
-
-              {/* Live Simulation Progress Bar */}
-              {simulationProgress && (
-                <div className="p-3 bg-[#0d1117] border border-blue-800/60 rounded-xl space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-blue-300 font-mono font-medium">
-                      {simulationProgress.stepName}
-                    </span>
-                    <span className="text-emerald-400 font-mono">
-                      Step {simulationProgress.currentStep} of {simulationProgress.totalSteps}
-                    </span>
-                  </div>
-                  <div className="w-full bg-[#161b22] h-2 rounded-full overflow-hidden">
-                    <div 
-                      className="bg-gradient-to-r from-blue-500 to-emerald-400 h-full transition-all duration-300"
-                      style={{ width: `${(simulationProgress.currentStep / simulationProgress.totalSteps) * 100}%` }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Step-by-Step Manual Execution Buttons */}
-              <div className="space-y-2 pt-1">
-                <span className="text-[11px] font-mono uppercase text-[#8b949e] block">
-                  Or Trigger Individual Steps Manually:
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                  <button
-                    onClick={() => MockAgentSimulator.step1_StartTask()}
-                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-[#30363d] rounded-lg text-left text-white transition-colors"
-                  >
-                    <div className="font-medium">1. Start Task</div>
-                    <div className="text-[10px] text-[#8b949e]">Initialize Login modal task</div>
-                  </button>
-
-                  <button
-                    onClick={() => MockAgentSimulator.step2_ReadFiles()}
-                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-[#30363d] rounded-lg text-left text-white transition-colors"
-                  >
-                    <div className="font-medium">2. Read Project Files</div>
-                    <div className="text-[10px] text-[#8b949e]">Read src/types/index.ts</div>
-                  </button>
-
-                  <button
-                    onClick={() => MockAgentSimulator.step3_CreateLoginComponent()}
-                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-[#30363d] rounded-lg text-left text-white transition-colors"
-                  >
-                    <div className="font-medium">3. Create Component</div>
-                    <div className="text-[10px] text-[#8b949e]">Create src/components/auth/Login.tsx</div>
-                  </button>
-
-                  <button
-                    onClick={() => MockAgentSimulator.step4_UpdateApp()}
-                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-[#30363d] rounded-lg text-left text-white transition-colors"
-                  >
-                    <div className="font-medium">4. Update App Component</div>
-                    <div className="text-[10px] text-[#8b949e]">Wire Login into src/App.tsx</div>
-                  </button>
-
-                  <button
-                    onClick={() => MockAgentSimulator.step5_RunCommandAndError()}
-                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-[#30363d] rounded-lg text-left text-white transition-colors"
-                  >
-                    <div className="font-medium text-amber-300">5. Command & Error</div>
-                    <div className="text-[10px] text-[#8b949e]">Run test & trigger TS2304 error</div>
-                  </button>
-
-                  <button
-                    onClick={() => MockAgentSimulator.step6_ResolveError()}
-                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-[#30363d] rounded-lg text-left text-white transition-colors"
-                  >
-                    <div className="font-medium text-emerald-300">6. Resolve Error</div>
-                    <div className="text-[10px] text-[#8b949e]">Add missing useAuth hook import</div>
-                  </button>
-
-                  <button
-                    onClick={() => MockAgentSimulator.step7_CompleteTask()}
-                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-[#30363d] rounded-lg text-left text-white transition-colors"
-                  >
-                    <div className="font-medium text-purple-300">7. Complete Task</div>
-                    <div className="text-[10px] text-[#8b949e]">Mark task completed &amp; sync bridge</div>
-                  </button>
-
-                  <button
-                    onClick={() => MockAgentSimulator.step8_TransferRecommendationToCoder()}
-                    className="p-2.5 bg-[#0d1117] hover:bg-[#161b22] border border-purple-500/60 rounded-lg text-left text-white transition-colors"
-                  >
-                    <div className="font-medium text-purple-300 flex items-center justify-between">
-                      <span>8. Transfer Recommendation</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-purple-400" />
-                    </div>
-                    <div className="text-[10px] text-purple-300/80">Approve &amp; stage in Coding Agent queue</div>
-                  </button>
-                </div>
               </div>
             </div>
           )}

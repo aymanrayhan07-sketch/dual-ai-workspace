@@ -34,7 +34,6 @@ import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { LLMClientService } from '../../services/llmClientService';
 import { SharedContextManager } from '../../services/sharedContextManager';
 import { SharedContextEngine } from '../../services/sharedContextEngine';
-import { MockResearchResponder } from '../../services/mockResearchResponder';
 import { EnhancedModelSelector } from '../chat/EnhancedModelSelector';
 import { MarkdownMessage } from '../chat/MarkdownMessage';
 import { RecommendationModal } from '../chat/RecommendationModal';
@@ -345,71 +344,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
       },
     });
 
-    // MOCK MODE: Generate simulated response based on the actual payload (Scripted Demo Mode)
-    if (isMockMode) {
-      setResearchStatus('thinking');
-      updateDiagnostics({
-        contextTransferStatus: 'success',
-        researchResponseStatus: 'streaming',
-      });
-
-      addResearchMessage({
-        sender: 'assistant',
-        content: '',
-        modelUsed: isDeepThinking ? `${researchModel} (Deep Think Mode)` : `${researchModel} (Scripted Demo Mode)`,
-        providerUsed: researchProvider,
-        isStreaming: true,
-        isDeepThinking,
-        thoughtProcess: dynamicThoughtProcess,
-      });
-      setResearchIsStreaming(true);
-
-      const responseText = MockResearchResponder.generateResponse(textToSend, sharedContext);
-      const words = responseText.split(' ');
-      let accumulatedText = '';
-
-      for (let i = 0; i < words.length; i++) {
-        accumulatedText += (i > 0 ? ' ' : '') + words[i];
-        updateLastResearchMessage(accumulatedText, true);
-        await new Promise((r) => setTimeout(r, 18));
-      }
-
-      const recParsed = extractRecommendationBlock(accumulatedText);
-      let recPayload: { id: string; title: string; description: string; status: 'suggested' } | undefined;
-      if (recParsed) {
-        const recId = `rec-${Date.now()}`;
-        recPayload = {
-          id: recId,
-          title: recParsed.title,
-          description: recParsed.description,
-          status: 'suggested',
-        };
-        updateSharedContext({
-          recommendationsFromResearch: [
-            ...sharedContext.recommendationsFromResearch,
-            {
-              id: recId,
-              recommendation: recParsed.title,
-              rationale: recParsed.description,
-              status: 'suggested',
-              timestamp: Date.now(),
-            },
-          ],
-        });
-      }
-
-      updateLastResearchMessage(accumulatedText, false, recPayload, dynamicThoughtProcess, isDeepThinking);
-      setResearchIsStreaming(false);
-      setResearchStatus('idle');
-
-      updateDiagnostics({
-        contextTransferStatus: 'success',
-        researchResponseStatus: 'completed',
-      });
-      return;
-    }
-
-    // REAL MODE (Full Integration / LLM Execution)
+    // Live LLM Execution
     if (!hasApiKey(researchProvider)) {
       addResearchMessage({
         sender: 'assistant',

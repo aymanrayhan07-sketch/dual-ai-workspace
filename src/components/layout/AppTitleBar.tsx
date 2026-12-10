@@ -143,27 +143,10 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
         </div>
       </div>
 
-      {/* Center: 3-Mode Operating Selector, Shared Context Pill & Diagnostics */}
+      {/* Center: Operating Mode Selector, Shared Context Pill & Diagnostics */}
       <div className="flex items-center gap-2.5">
-        {/* 3-Mode Segmented Selector (Demo / LLM Test / Full Integration) */}
+        {/* 2-Mode Segmented Selector (Chat Only / Full Agent) */}
         <div className="flex items-center bg-zinc-900/90 border border-white/[0.08] rounded-full p-0.5 text-[11px] font-sans shadow-inner">
-          <button
-            onClick={() => setWorkspaceMode('demo')}
-            className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full transition-all duration-150 ${
-              workspaceMode === 'demo'
-                ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30 font-medium shadow-sm'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
-            }`}
-            title="Demo Mode: Simulated development activities & mock bridge. No API keys required."
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full transition-all ${
-                workspaceMode === 'demo' ? 'bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]' : 'bg-transparent'
-              }`}
-            />
-            <span>Demo</span>
-          </button>
-
           <button
             onClick={() => setWorkspaceMode('llm_test')}
             className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full transition-all duration-150 ${
@@ -171,14 +154,14 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
                 ? 'bg-blue-500/15 text-blue-300 border border-blue-500/30 font-medium shadow-sm'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
             }`}
-            title="LLM Test Mode: Interactive natural chat with live models in both panels (no autonomous tool actions)."
+            title="Chat Only Mode: Interactive natural chat with live models in both panels without modifying files or running commands."
           >
             <span
               className={`w-1.5 h-1.5 rounded-full transition-all ${
                 workspaceMode === 'llm_test' ? 'bg-blue-400 shadow-[0_0_6px_rgba(96,165,250,0.8)]' : 'bg-transparent'
               }`}
             />
-            <span>LLM Test</span>
+            <span>Chat Only</span>
           </button>
 
           <button
@@ -188,7 +171,7 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
                 ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium shadow-sm'
                 : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.04]'
             }`}
-            title="Full Integration Mode: Autonomous coding agent with file/terminal tools + research assistant + shared-context bridge."
+            title="Full Agent Mode: Autonomous coding agent with file/terminal tools + research assistant + shared-context bridge."
           >
             <span
               className={`w-1.5 h-1.5 rounded-full transition-all ${

@@ -785,6 +785,10 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       }),
       onRehydrateStorage: () => (state) => {
         if (state) {
+          if (state.workspaceMode === 'demo' || state.isMockMode) {
+            state.workspaceMode = 'full_integration';
+            state.isMockMode = false;
+          }
           state.coderStatus = 'idle';
           state.coderIsStreaming = false;
           state.researchStatus = 'idle';

@@ -1,6 +1,6 @@
 {
   "name": "dual-ai-workspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Dual AI Workspace - Standalone Desktop App combining an Autonomous Coding Agent and an AI Research Assistant with Shared Project Context",
   "repository": "https://github.com/aymanrayhan07-sketch/dual-ai-workspace.git",
   "main": "dist-electron/main.js",

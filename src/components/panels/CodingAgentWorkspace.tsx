@@ -27,7 +27,6 @@ import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { ToolCallItem } from '../../types';
 import { LLMClientService } from '../../services/llmClientService';
 import { DualAgentRuntime, PendingToolApproval } from '../../services/dualAgentRuntime';
-import { MockAgentSimulator } from '../../services/mockAgentSimulator';
 import { EnhancedModelSelector } from '../chat/EnhancedModelSelector';
 import { MarkdownMessage } from '../chat/MarkdownMessage';
 import { PermissionGateModal } from '../chat/PermissionGateModal';
@@ -131,37 +130,6 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
         },
       ],
     });
-
-    // If in Mock Mode, run simulated development workflow without requiring API key
-    if (isMockMode) {
-      setCoderStatus('planning');
-      if (userText.toLowerCase().includes('login') || userText.toLowerCase().includes('test')) {
-        await MockAgentSimulator.runFullScenario();
-      } else {
-        recordAgentEvent({
-          type: 'task_started',
-          description: `Started task: "${userText.slice(0, 50)}"`,
-          isMock: true,
-          data: { taskName: userText.slice(0, 50) },
-        });
-
-        addCoderMessage({
-          sender: 'assistant',
-          content: `Simulated Coding Agent (Mock Mode) received task: "${userText}".\n\nTo observe the full end-to-end simulation of Login component creation, App integration, TS2304 error encountering, and error resolution, click **Run Test Scenario** above or in the Diagnostics window.`,
-          modelUsed: `${coderModel} (Mock)`,
-          providerUsed: coderProvider,
-        });
-
-        recordAgentEvent({
-          type: 'task_completed',
-          description: `Completed mock evaluation: "${userText.slice(0, 50)}"`,
-          isMock: true,
-          data: { taskName: userText.slice(0, 50) },
-        });
-      }
-      setCoderStatus('idle');
-      return;
-    }
 
     if (!hasApiKey(coderProvider)) {
       addCoderMessage({
@@ -470,53 +438,22 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
           )}
         </div>
 
-        {/* Mock Mode Simulation Bar */}
-        {isMockMode && (
-          <div className="px-3.5 py-1.5 bg-amber-950/25 border-b border-amber-500/20 flex items-center justify-between text-xs flex-shrink-0 animate-in fade-in duration-150">
-            <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_6px_rgba(251,191,36,0.8)]" />
-              <span className="text-[11px] font-mono text-amber-300 font-medium">Mock Mode</span>
-              <span className="text-[10px] text-zinc-400 hidden sm:inline">(Simulated bridge; no API keys needed)</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => MockAgentSimulator.runFullScenario()}
-                className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-[11px] font-medium transition-colors shadow-sm"
-                title="Simulate: Read files -> Create Login.tsx -> Update App.tsx -> TS2304 Error & Resolution -> Complete"
-              >
-                <Play className="w-3 h-3 fill-current text-amber-400" />
-                <span>Run Test Scenario</span>
-              </button>
-
-              <button
-                onClick={resetSharedSession}
-                className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white text-[11px] transition-colors border border-white/[0.06]"
-                title="Reset session to clean baseline"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Reset</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* LLM Test Mode Advisory Bar */}
+        {/* Chat Only Mode Advisory Bar */}
         {workspaceMode === 'llm_test' && (
           <div className="px-3.5 py-1.5 bg-blue-950/25 border-b border-blue-500/20 flex items-center justify-between text-xs flex-shrink-0 animate-in fade-in duration-150">
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse shadow-[0_0_6px_rgba(96,165,250,0.8)]" />
-              <span className="text-[11px] font-mono text-blue-300 font-medium">LLM Test Mode</span>
-              <span className="text-[10px] text-zinc-400 hidden sm:inline">(Conversational advisory; tool actions paused)</span>
+              <span className="text-[11px] font-mono text-blue-300 font-medium">Chat Only Mode</span>
+              <span className="text-[10px] text-zinc-400 hidden sm:inline">(Conversational advisory; file &amp; terminal tools paused)</span>
             </div>
 
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setWorkspaceMode('full_integration')}
                 className="flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-blue-500/20 hover:bg-blue-500/30 border border-blue-500/40 text-blue-200 text-[11px] font-medium transition-colors shadow-sm"
-                title="Switch to Full Integration Mode with autonomous file and command tools"
+                title="Switch to Full Agent Mode with autonomous file and command tools"
               >
-                <span>Enable Autonomous Tools ↗</span>
+                <span>Enable Full Agent ↗</span>
               </button>
             </div>
           </div>
@@ -556,7 +493,7 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                       <Sparkles className="w-6 h-6 text-cyan-400" />
                     </div>
                     <h3 className="text-base font-semibold text-white tracking-tight">
-                      Antigravity AI Coding Agent
+                      Autonomous AI Coding Agent
                     </h3>
                     <p className="text-xs text-zinc-400 leading-relaxed max-w-md">
                       Autonomous software development agent equipped with local filesystem tools, terminal execution, and real-time synchronization with the Research Assistant.

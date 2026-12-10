@@ -71,7 +71,7 @@ export const DEFAULT_MODELS: ModelOption[] = [
     contextWindow: 1000000,
     supportsTools: true,
     supportsVision: true,
-    description: 'Antigravity flagship high-performance coding and thinking model.',
+    description: 'Google Gemini high-performance coding and reasoning model.',
     isRecommendedForAgent: true,
   },
   {
