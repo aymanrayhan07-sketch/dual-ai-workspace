@@ -1,6 +1,6 @@
 # Dual AI Workspace ⚡
 
-[![Release](https://img.shields.io/badge/Release-Windows%20NSIS%20%7C%20Portable-blue?logo=windows)](https://github.com/dual-ai/workspace/releases)
+[![Release](https://img.shields.io/badge/Release-Windows%20NSIS%20%7C%20Portable-blue?logo=windows)](https://github.com/aymanrayhan07-sketch/dual-ai-workspace/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-emerald.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20(macOS%20%26%20Linux%20Ready)-purple)]()
 
@@ -103,7 +103,7 @@ graph TD
 
 1. **Clone and install dependencies**:
    ```bash
-   git clone https://github.com/dual-ai/workspace.git
+   git clone https://github.com/aymanrayhan07-sketch/dual-ai-workspace.git
    cd dual-ai-workspace
    npm install
    ```
