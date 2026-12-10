@@ -41,43 +41,10 @@ export const ProjectExplorerView: React.FC = () => {
       if (res.success && res.tree) {
         setFileTree(res.tree);
       } else {
-        // Fallback file list
-        setFileTree([
-          {
-            name: 'src',
-            path: 'src',
-            isDirectory: true,
-            children: [
-              { name: 'App.tsx', path: 'src/App.tsx', isDirectory: false },
-              { name: 'main.tsx', path: 'src/main.tsx', isDirectory: false },
-              { name: 'index.css', path: 'src/index.css', isDirectory: false },
-              {
-                name: 'components',
-                path: 'src/components',
-                isDirectory: true,
-                children: [
-                  { name: 'CodingAgentWorkspace.tsx', path: 'src/components/panels/CodingAgentWorkspace.tsx', isDirectory: false },
-                  { name: 'ResearchWorkspace.tsx', path: 'src/components/panels/ResearchWorkspace.tsx', isDirectory: false },
-                ]
-              },
-              {
-                name: 'services',
-                path: 'src/services',
-                isDirectory: true,
-                children: [
-                  { name: 'sharedContextManager.ts', path: 'src/services/sharedContextManager.ts', isDirectory: false },
-                  { name: 'dualAgentRuntime.ts', path: 'src/services/dualAgentRuntime.ts', isDirectory: false },
-                ]
-              }
-            ]
-          },
-          { name: 'package.json', path: 'package.json', isDirectory: false },
-          { name: 'tsconfig.json', path: 'tsconfig.json', isDirectory: false },
-          { name: 'vite.config.ts', path: 'vite.config.ts', isDirectory: false },
-        ]);
+        setFileTree([]);
       }
     } catch {
-      // Fallback handled
+      setFileTree([]);
     } finally {
       setIsLoading(false);
     }
@@ -210,7 +177,14 @@ export const ProjectExplorerView: React.FC = () => {
 
       {/* 3. File Tree List */}
       <div className="flex-1 overflow-y-auto p-2 space-y-0.5 font-mono text-xs">
-        {fileTree.map(entry => renderEntry(entry, 0))}
+        {fileTree.length > 0 ? (
+          fileTree.map(entry => renderEntry(entry, 0))
+        ) : (
+          <div className="p-6 text-center text-[#8b949e] font-sans space-y-2">
+            <p className="text-xs text-zinc-300">No files found in workspace yet.</p>
+            <p className="text-[11px]">Click <strong>Open Folder</strong> in the top bar to mount a local folder, or click <strong>+</strong> above to create a file.</p>
+          </div>
+        )}
       </div>
 
       {/* 4. Footer */}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AppTitleBar } from './components/layout/AppTitleBar';
 import { ResizableSplitter } from './components/layout/ResizableSplitter';
 import { CodingAgentWorkspace } from './components/panels/CodingAgentWorkspace';
@@ -10,20 +10,26 @@ import { QuickFileFinderModal } from './components/navigation/QuickFileFinderMod
 import { BridgeDiagnosticsModal } from './components/diagnostics/BridgeDiagnosticsModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { useWorkspaceStore } from './stores/workspaceStore';
-import { DesktopBridgeService } from './services/desktopBridgeService';
-import { AlertTriangle } from 'lucide-react';
+import { KeyRound, X } from 'lucide-react';
 
 export const App: React.FC = () => {
   const { 
     splitRatio, 
-    isSettingsOpen, 
     setIsSettingsOpen, 
-    isContextInspectorOpen, 
-    setIsContextInspectorOpen 
+    setIsContextInspectorOpen,
+    configuredProviders,
+    refreshConfiguredProviders,
+    isMockMode,
   } = useWorkspaceStore();
 
   const [isAuthOpen, setIsAuthOpen] = useState(false);
-  const [showBrowserNotice, setShowBrowserNotice] = useState(true);
+  const [dismissSetupBanner, setDismissSetupBanner] = useState(false);
+
+  useEffect(() => {
+    refreshConfiguredProviders();
+  }, [refreshConfiguredProviders]);
+
+  const hasAnyProviderKey = Object.values(configuredProviders).some(Boolean);
 
   return (
     <div className="h-screen w-screen flex flex-col bg-[#09090b] text-zinc-100 overflow-hidden select-none font-sans antialiased">
@@ -37,26 +43,29 @@ export const App: React.FC = () => {
       />
 
       {/* ============================================================== */}
-      {/* BROWSER PREVIEW MODE BANNER (SUBTLE & DISMISSIBLE)             */}
+      {/* FIRST-RUN BYOK ONBOARDING BAR (ONLY IF NO KEYS CONFIGURED)     */}
       {/* ============================================================== */}
-      {!DesktopBridgeService.isElectron() && showBrowserNotice && (
-        <div className="bg-amber-950/30 border-b border-amber-500/20 text-amber-200/90 px-4 py-1.5 text-xs flex items-center justify-between z-40 font-sans backdrop-blur-md flex-shrink-0 animate-in fade-in duration-200">
+      {!isMockMode && !hasAnyProviderKey && !dismissSetupBanner && (
+        <div className="bg-indigo-950/35 border-b border-indigo-500/25 text-indigo-200 px-4 py-1.5 text-xs flex items-center justify-between z-40 font-sans backdrop-blur-md flex-shrink-0 animate-in fade-in duration-200">
           <div className="flex items-center gap-2 text-[11px]">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse flex-shrink-0 shadow-[0_0_8px_rgba(251,191,36,0.8)]" />
+            <KeyRound className="w-3.5 h-3.5 text-indigo-400 flex-shrink-0" />
             <span>
-              <strong className="text-amber-100 font-medium">Browser Preview:</strong> Running in web sandbox with mock filesystem and simulated BYOK calls. Open via Electron desktop build for OS safeStorage and live terminal access.
+              <strong className="text-white font-medium">Ready to Launch:</strong> Add at least one API key (Anthropic, OpenAI, Gemini, or OpenRouter) to activate live AI agents.
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] bg-amber-900/40 px-2 py-0.5 rounded border border-amber-700/50 text-amber-300 font-mono">
-              Web Sandbox
-            </span>
             <button
-              onClick={() => setShowBrowserNotice(false)}
-              className="text-amber-400/60 hover:text-amber-200 text-xs px-1.5 py-0.5 rounded hover:bg-amber-900/30 transition-colors"
-              title="Dismiss warning banner"
+              onClick={() => setIsSettingsOpen(true)}
+              className="px-2.5 py-0.5 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium transition-colors shadow-sm"
             >
-              ✕
+              Configure API Keys
+            </button>
+            <button
+              onClick={() => setDismissSetupBanner(true)}
+              className="text-indigo-400/70 hover:text-white p-0.5 rounded hover:bg-white/[0.06] transition-colors"
+              title="Dismiss"
+            >
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>

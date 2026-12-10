@@ -166,7 +166,7 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
     if (!hasApiKey(coderProvider)) {
       addCoderMessage({
         sender: 'assistant',
-        content: `❌ **API Key Required for ${coderProvider.toUpperCase()}**\n\nNo API key is configured for **${coderProvider.toUpperCase()}** in OS safeStorage. Please configure your key in **Settings** (top-right gear icon) or switch to **Mock Mode** using the top title bar.`,
+        content: `🔑 **API Key Required for ${coderProvider.toUpperCase()}**\n\nPlease configure your **${coderProvider.toUpperCase()}** API key in **Settings** (top-right gear icon) to run live autonomous coding operations, or switch the model selector to a configured provider.`,
         modelUsed: coderModel,
         providerUsed: coderProvider,
       });
@@ -189,11 +189,11 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
           techStack: sharedContext.techStack,
         });
 
-    const historyMessages = coderMessages.slice(-6).map((m) => ({
+    const conversationHistory = coderMessages.slice(-8).map((m) => ({
       role: m.sender === 'user' ? ('user' as const) : ('assistant' as const),
       content: m.content,
     }));
-    historyMessages.push({ role: 'user', content: userText });
+    conversationHistory.push({ role: 'user', content: userText });
 
     addCoderMessage({
       sender: 'assistant',
@@ -204,145 +204,180 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
     });
 
     setCoderIsStreaming(true);
-    let accumulatedText = '';
+
+    const MAX_REACT_STEPS = 6;
+    const accumulatedToolCalls: ToolCallItem[] = [];
+    const proseSegments: string[] = [];
 
     try {
-      await LLMClientService.streamCompletion({
-        provider: coderProvider,
-        model: coderModel,
-        systemPrompt,
-        messages: historyMessages,
-        signal: abortControllerRef.current.signal,
-        onChunk: (chunk) => {
-          accumulatedText += chunk;
-          updateLastCoderMessage(accumulatedText, true);
+      for (let step = 0; step < MAX_REACT_STEPS; step++) {
+        if (abortControllerRef.current.signal.aborted) break;
 
-          if (!isLlmTest) {
-            if (accumulatedText.includes('<read_file')) {
-              setCoderStatus('reading_files');
-            } else if (accumulatedText.includes('<write_file') || accumulatedText.includes('<replace_in_file')) {
-              setCoderStatus('writing_code');
-            } else if (accumulatedText.includes('<execute_command')) {
-              setCoderStatus('executing_command');
-            }
-          }
-        },
-        onComplete: async (fullText) => {
-          if (isLlmTest) {
-            updateLastCoderMessage(fullText, false);
-            setCoderIsStreaming(false);
-            setCoderStatus('idle');
-            recordAgentEvent({
-              type: 'task_completed',
-              description: `Advisory response on "${userText.slice(0, 50)}"`,
-              isMock: false,
-              data: { topic: userText.slice(0, 50), mode: 'llm_test' },
-            });
-            return;
-          }
+        let stepText = '';
+        await LLMClientService.streamCompletion({
+          provider: coderProvider,
+          model: coderModel,
+          systemPrompt,
+          messages: conversationHistory,
+          signal: abortControllerRef.current.signal,
+          onChunk: (chunk) => {
+            stepText += chunk;
+            const liveClean = DualAgentRuntime.stripToolCalls(stepText);
+            const combinedPreview = [...proseSegments, liveClean].filter(Boolean).join('\n\n');
+            updateLastCoderMessage(combinedPreview || 'Thinking...', true, accumulatedToolCalls.length > 0 ? [...accumulatedToolCalls] : undefined);
 
-          const parsedTools = DualAgentRuntime.parseToolCalls(fullText);
-          const toolCallItems: ToolCallItem[] = [];
-
-          if (parsedTools.length > 0) {
-            setCoderStatus('writing_code');
-
-            for (const tool of parsedTools) {
-              const toolResult = await DualAgentRuntime.executeTool(
-                tool,
-                activeProjectPath,
-                async (approval) => {
-                  return new Promise<boolean>((resolve) => {
-                    setPendingApproval({
-                      ...approval,
-                      resolve: (approved) => {
-                        setPendingApproval(null);
-                        resolve(approved);
-                      },
-                    });
-                  });
-                }
-              );
-
-              toolCallItems.push({
-                id: `tc-${Date.now()}-${toolCallItems.length}`,
-                name: tool.name as any,
-                parameters: tool.parameters,
-                output: toolResult.output,
-                error: toolResult.error,
-                status: toolResult.success ? 'completed' : 'failed',
-                requiresConfirmation: false,
-              });
-
-              // Pass every real tool execution through the unified shared-context pipeline
-              if (tool.name === 'write_file' || tool.name === 'replace_in_file') {
-                recordAgentEvent({
-                  type: tool.name === 'write_file' ? 'file_created' : 'file_modified',
-                  description: `${tool.name === 'write_file' ? 'Created' : 'Modified'} ${tool.parameters.path}`,
-                  isMock: false,
-                  data: {
-                    path: tool.parameters.path,
-                    summary: `Live Coding Agent ${tool.name === 'write_file' ? 'created' : 'modified'} ${tool.parameters.path}`,
-                    diffSnippet: tool.parameters.content?.slice(0, 300) || tool.parameters.replace?.slice(0, 300),
-                  },
-                });
-              } else if (tool.name === 'read_file') {
-                recordAgentEvent({
-                  type: 'file_read',
-                  description: `Read file: ${tool.parameters.path}`,
-                  isMock: false,
-                  data: { path: tool.parameters.path },
-                });
-              } else if (tool.name === 'execute_command') {
-                recordAgentEvent({
-                  type: 'command_executed',
-                  description: `Executed command: ${tool.parameters.command}`,
-                  isMock: false,
-                  data: { command: tool.parameters.command, output: toolResult.output },
-                });
-                if (!toolResult.success) {
-                  recordAgentEvent({
-                    type: 'error_encountered',
-                    description: toolResult.error || 'Command execution failed',
-                    isMock: false,
-                    data: { message: toolResult.error, context: tool.parameters.command },
-                  });
-                }
-              } else if (tool.name === 'delete_file') {
-                recordAgentEvent({
-                  type: 'file_deleted',
-                  description: `Deleted file: ${tool.parameters.path}`,
-                  isMock: false,
-                  data: { path: tool.parameters.path },
-                });
+            if (!isLlmTest) {
+              if (stepText.includes('<read_file') || stepText.includes('<list_files')) {
+                setCoderStatus('reading_files');
+              } else if (stepText.includes('<write_to_file') || stepText.includes('<replace_in_file')) {
+                setCoderStatus('writing_code');
+              } else if (stepText.includes('<execute_command')) {
+                setCoderStatus('executing_command');
               }
             }
-          }
+          },
+        });
 
-          // Clean prose by stripping raw XML tool tags so the conversation displays natural text with structured cards
-          const cleanText = DualAgentRuntime.stripToolCalls(fullText) || (parsedTools.length > 0 ? 'Executed the requested development operations:' : fullText);
-          updateLastCoderMessage(cleanText, false, toolCallItems.length > 0 ? toolCallItems : undefined);
+        if (abortControllerRef.current.signal.aborted) {
+          const cancelledContent = [...proseSegments, DualAgentRuntime.stripToolCalls(stepText)].filter(Boolean).join('\n\n');
+          updateLastCoderMessage((cancelledContent ? cancelledContent + '\n\n' : '') + '*(Operation cancelled by user)*', false, accumulatedToolCalls.length > 0 ? accumulatedToolCalls : undefined);
           setCoderIsStreaming(false);
           setCoderStatus('idle');
+          return;
+        }
 
+        const cleanStepProse = DualAgentRuntime.stripToolCalls(stepText);
+        if (cleanStepProse) {
+          proseSegments.push(cleanStepProse);
+        }
+
+        if (isLlmTest) {
+          updateLastCoderMessage(proseSegments.join('\n\n') || stepText, false);
+          setCoderIsStreaming(false);
+          setCoderStatus('idle');
           recordAgentEvent({
             type: 'task_completed',
-            description: `Completed task: "${userText.slice(0, 50)}"`,
+            description: `Advisory response on "${userText.slice(0, 50)}"`,
             isMock: false,
-            data: { taskName: userText.slice(0, 50) },
+            data: { topic: userText.slice(0, 50), mode: 'llm_test' },
           });
-        },
-        onError: (err) => {
-          if (err.name === 'AbortError') {
-            updateLastCoderMessage(accumulatedText + '\n\n*(Operation cancelled by user)*', false);
-          } else {
-            updateLastCoderMessage(`\n\n❌ **Coding Agent API Error**: ${err.message}`, false);
+          return;
+        }
+
+        const parsedTools = DualAgentRuntime.parseToolCalls(stepText);
+        if (parsedTools.length === 0) {
+          break;
+        }
+
+        setCoderStatus('writing_code');
+        const stepToolResultsSummary: string[] = [];
+
+        for (const tool of parsedTools) {
+          const toolResult = await DualAgentRuntime.executeTool(
+            tool,
+            activeProjectPath,
+            async (approval) => {
+              return new Promise<boolean>((resolve) => {
+                setPendingApproval({
+                  ...approval,
+                  resolve: (approved) => {
+                    setPendingApproval(null);
+                    resolve(approved);
+                  },
+                });
+              });
+            }
+          );
+
+          accumulatedToolCalls.push({
+            id: `tc-${Date.now()}-${accumulatedToolCalls.length}`,
+            name: tool.name as any,
+            parameters: tool.parameters,
+            output: toolResult.output,
+            error: toolResult.error,
+            status: toolResult.success ? 'completed' : 'failed',
+            requiresConfirmation: false,
+          });
+
+          stepToolResultsSummary.push(
+            `[Tool: ${tool.name}] (${toolResult.success ? 'SUCCESS' : 'FAILED'})\nTarget: ${tool.parameters.path || tool.parameters.command || ''}\nOutput:\n${toolResult.success ? toolResult.output : toolResult.error || 'Failed'}`
+          );
+
+          if (tool.name === 'write_file' || tool.name === 'replace_in_file') {
+            recordAgentEvent({
+              type: tool.name === 'write_file' ? 'file_created' : 'file_modified',
+              description: `${tool.name === 'write_file' ? 'Created' : 'Modified'} ${tool.parameters.path}`,
+              isMock: false,
+              data: {
+                path: tool.parameters.path,
+                summary: `Live Coding Agent ${tool.name === 'write_file' ? 'created' : 'modified'} ${tool.parameters.path}`,
+                diffSnippet: tool.parameters.content?.slice(0, 300) || tool.parameters.replace?.slice(0, 300),
+              },
+            });
+          } else if (tool.name === 'read_file') {
+            recordAgentEvent({
+              type: 'file_read',
+              description: `Read file: ${tool.parameters.path}`,
+              isMock: false,
+              data: { path: tool.parameters.path },
+            });
+          } else if (tool.name === 'execute_command') {
+            recordAgentEvent({
+              type: 'command_executed',
+              description: `Executed command: ${tool.parameters.command}`,
+              isMock: false,
+              data: { command: tool.parameters.command, output: toolResult.output },
+            });
+            if (!toolResult.success) {
+              recordAgentEvent({
+                type: 'error_encountered',
+                description: toolResult.error || 'Command execution failed',
+                isMock: false,
+                data: { message: toolResult.error, context: tool.parameters.command },
+              });
+            }
+          } else if (tool.name === 'delete_file') {
+            recordAgentEvent({
+              type: 'file_deleted',
+              description: `Deleted file: ${tool.parameters.path}`,
+              isMock: false,
+              data: { path: tool.parameters.path },
+            });
           }
-          setCoderIsStreaming(false);
-          setCoderStatus('idle');
-        },
+        }
+
+        updateLastCoderMessage(
+          proseSegments.join('\n\n') || 'Executing workspace operations...',
+          true,
+          [...accumulatedToolCalls]
+        );
+
+        // Append assistant tool request & tool execution results so the agent reasons over real outputs in the next turn
+        conversationHistory.push({ role: 'assistant', content: stepText });
+        conversationHistory.push({
+          role: 'user',
+          content: `[TOOL EXECUTION RESULTS — Step ${step + 1}]\n${stepToolResultsSummary.join('\n\n')}\n\nContinue with the next tool calls if needed, or provide a clear final summary of what was completed.`,
+        });
+        setCoderStatus('planning');
+      }
+
+      const finalText = proseSegments.join('\n\n') || (accumulatedToolCalls.length > 0 ? 'Completed the requested development operations.' : 'Done.');
+      updateLastCoderMessage(finalText, false, accumulatedToolCalls.length > 0 ? accumulatedToolCalls : undefined);
+      setCoderIsStreaming(false);
+      setCoderStatus('idle');
+
+      recordAgentEvent({
+        type: 'task_completed',
+        description: `Completed task: "${userText.slice(0, 50)}"`,
+        isMock: false,
+        data: { taskName: userText.slice(0, 50) },
       });
-    } catch {
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        updateLastCoderMessage((proseSegments.join('\n\n') || '') + '\n\n*(Operation cancelled by user)*', false, accumulatedToolCalls.length > 0 ? accumulatedToolCalls : undefined);
+      } else {
+        updateLastCoderMessage(`❌ **Coding Agent API Error**: ${err?.message || 'Unexpected error'}`, false, accumulatedToolCalls.length > 0 ? accumulatedToolCalls : undefined);
+      }
       setCoderIsStreaming(false);
       setCoderStatus('idle');
     }
@@ -632,20 +667,31 @@ export const CodingAgentWorkspace: React.FC<CodingAgentWorkspaceProps> = ({
                               <div className="flex items-center justify-between gap-2 min-w-0">
                                 <div className="flex items-center gap-2 min-w-0 flex-1">
                                   <span className="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/30 text-[10px] font-mono font-medium text-cyan-300 flex-shrink-0 whitespace-nowrap">
-                                    {tc.name === 'write_file' ? 'Write File' : tc.name === 'read_file' ? 'Read File' : 'Execute'}
+                                    {tc.name === 'write_file' ? 'Write File'
+                                      : tc.name === 'read_file' ? 'Read File'
+                                      : tc.name === 'replace_in_file' ? 'Edit File'
+                                      : (tc.name as string) === 'list_files' ? 'List Files'
+                                      : (tc.name as string) === 'delete_file' ? 'Delete File'
+                                      : 'Execute'}
                                   </span>
                                   <span className="text-zinc-200 font-mono text-xs truncate min-w-0" title={tc.parameters.path || tc.parameters.command}>
-                                    {tc.parameters.path || tc.parameters.command}
+                                    {tc.parameters.path || tc.parameters.command || activeProjectPath}
                                   </span>
                                 </div>
-                                <span className="text-emerald-400 flex items-center gap-1 text-[10px] flex-shrink-0 whitespace-nowrap bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 rounded-full font-sans font-medium">
-                                  <CheckCircle2 className="w-3 h-3 flex-shrink-0 text-emerald-400" />
-                                  <span>completed</span>
+                                <span className={`flex items-center gap-1 text-[10px] flex-shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full font-sans font-medium border ${
+                                  tc.status === 'failed'
+                                    ? 'text-rose-400 bg-rose-500/10 border-rose-500/25'
+                                    : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25'
+                                }`}>
+                                  <CheckCircle2 className={`w-3 h-3 flex-shrink-0 ${tc.status === 'failed' ? 'text-rose-400' : 'text-emerald-400'}`} />
+                                  <span>{tc.status}</span>
                                 </span>
                               </div>
-                              {tc.output && (
-                                <div className="mt-2 p-2.5 bg-[#050608] border border-white/[0.06] rounded-lg text-emerald-300 text-[10px] whitespace-pre-wrap break-all max-h-36 overflow-y-auto leading-relaxed font-mono">
-                                  {tc.output}
+                              {(tc.output || tc.error) && (
+                                <div className={`mt-2 p-2.5 bg-[#050608] border border-white/[0.06] rounded-lg text-[10px] whitespace-pre-wrap break-all max-h-36 overflow-y-auto leading-relaxed font-mono ${
+                                  tc.status === 'failed' ? 'text-rose-300' : 'text-emerald-300'
+                                }`}>
+                                  {tc.error || tc.output}
                                 </div>
                               )}
                             </div>

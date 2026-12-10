@@ -27,10 +27,13 @@ function createWindow() {
   mainWindow.setMenuBarVisibility(false);
 
   const isDev = !app.isPackaged && process.env.NODE_ENV !== 'production';
+  const devUrl = process.env.VITE_DEV_SERVER_URL || 'http://localhost:5173';
 
   if (isDev) {
-    mainWindow.loadURL('http://localhost:5173');
-    mainWindow.webContents.openDevTools({ mode: 'detach' });
+    mainWindow.loadURL(devUrl);
+    if (process.env.OPEN_DEVTOOLS === 'true') {
+      mainWindow.webContents.openDevTools({ mode: 'detach' });
+    }
   } else {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }

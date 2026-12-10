@@ -1,16 +1,39 @@
 import React, { useState, useEffect } from 'react';
-import { Search, X, FileCode, FileText, Image as ImageIcon, ChevronDown } from 'lucide-react';
+import { Search, X, FileCode, FileText, ChevronDown } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
+import { DesktopBridgeService, FileEntry } from '../../services/desktopBridgeService';
+
+interface QuickFileItem {
+  name: string;
+  path: string;
+  type: 'code' | 'doc';
+}
+
+function flattenTree(entries: FileEntry[]): QuickFileItem[] {
+  const result: QuickFileItem[] = [];
+  for (const entry of entries) {
+    if (entry.isDirectory && entry.children) {
+      result.push(...flattenTree(entry.children));
+    } else if (!entry.isDirectory) {
+      const isDoc = /\.(md|txt|json|pdf|csv)$/i.test(entry.name);
+      result.push({ name: entry.name, path: entry.path, type: isDoc ? 'doc' : 'code' });
+    }
+  }
+  return result;
+}
 
 export const QuickFileFinderModal: React.FC = () => {
   const { 
     isQuickFileFinderOpen, 
     setIsQuickFileFinderOpen, 
     activeProjectPath,
-    openFileInEditor 
+    openFileInEditor,
+    openFiles,
+    sharedContext,
   } = useWorkspaceStore();
 
   const [query, setQuery] = useState('');
+  const [workspaceFiles, setWorkspaceFiles] = useState<QuickFileItem[]>([]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -24,21 +47,57 @@ export const QuickFileFinderModal: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isQuickFileFinderOpen]);
+  }, [isQuickFileFinderOpen, setIsQuickFileFinderOpen]);
+
+  useEffect(() => {
+    if (!isQuickFileFinderOpen) return;
+    let cancelled = false;
+
+    const loadFiles = async () => {
+      const mergedMap = new Map<string, QuickFileItem>();
+
+      openFiles.forEach((f) => {
+        mergedMap.set(f.path, {
+          name: f.name,
+          path: f.path,
+          type: /\.(md|txt|json)$/i.test(f.name) ? 'doc' : 'code',
+        });
+      });
+
+      sharedContext.filesTouched.forEach((f) => {
+        const name = f.path.split('/').pop() || f.path;
+        if (!mergedMap.has(f.path)) {
+          mergedMap.set(f.path, {
+            name,
+            path: f.path,
+            type: /\.(md|txt|json)$/i.test(name) ? 'doc' : 'code',
+          });
+        }
+      });
+
+      const res = await DesktopBridgeService.listDirectory(activeProjectPath, 3);
+      if (!cancelled && res.success && res.tree) {
+        flattenTree(res.tree).forEach((item) => {
+          if (!mergedMap.has(item.path)) {
+            mergedMap.set(item.path, item);
+          }
+        });
+      }
+
+      if (!cancelled) {
+        setWorkspaceFiles(Array.from(mergedMap.values()));
+      }
+    };
+
+    loadFiles();
+    return () => {
+      cancelled = true;
+    };
+  }, [isQuickFileFinderOpen, activeProjectPath, openFiles, sharedContext.filesTouched]);
 
   if (!isQuickFileFinderOpen) return null;
 
-  const recentFiles = [
-    { name: 'ARCHITECTURE_AND_ROADMAP.md', path: 'ARCHITECTURE_AND_ROADMAP.md', type: 'doc' },
-    { name: 'package.json', path: 'package.json', type: 'code' },
-    { name: 'tsconfig.json', path: 'tsconfig.json', type: 'code' },
-    { name: 'src/App.tsx', path: 'src/App.tsx', type: 'code' },
-    { name: 'src/stores/workspaceStore.ts', path: 'src/stores/workspaceStore.ts', type: 'code' },
-    { name: 'src/components/panels/CodingAgentWorkspace.tsx', path: 'src/components/panels/CodingAgentWorkspace.tsx', type: 'code' },
-    { name: 'src/components/panels/ResearchWorkspace.tsx', path: 'src/components/panels/ResearchWorkspace.tsx', type: 'code' },
-  ];
-
-  const filtered = recentFiles.filter(f =>
+  const filtered = workspaceFiles.filter(f =>
     f.name.toLowerCase().includes(query.toLowerCase()) ||
     f.path.toLowerCase().includes(query.toLowerCase())
   );
@@ -75,9 +134,11 @@ export const QuickFileFinderModal: React.FC = () => {
           </button>
         </div>
 
-        {/* Recent Files List */}
+        {/* Workspace Files List */}
         <div className="p-2 space-y-1 max-h-80 overflow-y-auto font-mono text-[11px]">
-          <div className="px-2 py-1 text-[10px] uppercase font-sans text-[#8b949e]">Recent Files</div>
+          <div className="px-2 py-1 text-[10px] uppercase font-sans text-[#8b949e]">
+            Workspace Files ({filtered.length})
+          </div>
           {filtered.map((file) => (
             <div
               key={file.path}
@@ -97,7 +158,11 @@ export const QuickFileFinderModal: React.FC = () => {
           ))}
 
           {filtered.length === 0 && (
-            <div className="p-4 text-center text-[#8b949e]">No files matching "{query}"</div>
+            <div className="p-4 text-center text-[#8b949e]">
+              {query
+                ? `No files matching "${query}"`
+                : 'No files in workspace yet. Open a local folder from the top bar or ask the Coding Agent to create files.'}
+            </div>
           )}
         </div>
 

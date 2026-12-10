@@ -6,6 +6,7 @@
  */
 
 import { AIProvider } from '../types';
+import { WebRuntimeService } from './webRuntimeService';
 
 export interface FileEntry {
   name: string;
@@ -38,62 +39,49 @@ export class DesktopBridgeService {
     if (this.isElectron()) {
       return (window as any).desktopBridge.openDirectory();
     }
-    return prompt('Enter project path (Web Preview mode):', './workspace');
+    return WebRuntimeService.openDirectory();
   }
 
   static async exists(targetPath: string): Promise<boolean> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.exists(targetPath);
     }
-    return true;
+    return WebRuntimeService.exists(targetPath);
   }
 
   static async readFile(filePath: string): Promise<{ success: boolean; content?: string; error?: string }> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.readFile(filePath);
     }
-    const mem = localStorage.getItem(`virtual_fs_${filePath}`);
-    if (mem !== null) return { success: true, content: mem };
-    return { success: false, error: 'File not found in web preview memory' };
+    return WebRuntimeService.readFile(filePath);
   }
 
   static async writeFile(filePath: string, content: string): Promise<{ success: boolean; error?: string }> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.writeFile(filePath, content);
     }
-    localStorage.setItem(`virtual_fs_${filePath}`, content);
-    return { success: true };
+    return WebRuntimeService.writeFile(filePath, content);
   }
 
   static async replaceInFile(filePath: string, search: string, replace: string): Promise<{ success: boolean; error?: string }> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.replaceInFile(filePath, search, replace);
     }
-    const mem = localStorage.getItem(`virtual_fs_${filePath}`);
-    if (!mem || !mem.includes(search)) return { success: false, error: 'Target string not found' };
-    localStorage.setItem(`virtual_fs_${filePath}`, mem.replace(search, replace));
-    return { success: true };
+    return WebRuntimeService.replaceInFile(filePath, search, replace);
   }
 
   static async deleteFile(filePath: string): Promise<{ success: boolean; error?: string }> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.deleteFile(filePath);
     }
-    localStorage.removeItem(`virtual_fs_${filePath}`);
-    return { success: true };
+    return WebRuntimeService.deleteFile(filePath);
   }
 
   static async listDirectory(dirPath: string, maxDepth: number = 2): Promise<{ success: boolean; tree?: FileEntry[]; error?: string }> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.listDirectory(dirPath, maxDepth);
     }
-    return {
-      success: true,
-      tree: [
-        { name: 'package.json', path: 'package.json', isDirectory: false },
-        { name: 'src', path: 'src', isDirectory: true, children: [] },
-      ],
-    };
+    return WebRuntimeService.listDirectory(maxDepth);
   }
 
   static async executeTerminal(
@@ -126,57 +114,47 @@ export class DesktopBridgeService {
       }
     }
 
-    // Web simulation
-    onStdout?.(`[Simulated Shell: ${command}]\nCompleted successfully in Web Preview mode.\n`);
-    return {
-      success: true,
-      exitCode: 0,
-      stdout: `Simulated execution of: ${command}`,
-      stderr: '',
-    };
+    const res = await WebRuntimeService.executeBrowserCommand(command);
+    if (res.stdout) onStdout?.(res.stdout);
+    if (res.stderr) onStderr?.(res.stderr);
+    return res;
   }
 
   // ========================================================
-  // SECURE KEY VAULT IPC (ELECTRON safeStorage / OS KEYCHAIN)
-  // KEYS NEVER PERSIST IN RENDERER MEMORY OR LOCALSTORAGE
+  // SECURE KEY VAULT (ELECTRON safeStorage / WEB SESSION VAULT)
+  // KEYS NEVER PERSIST IN LOCALSTORAGE
   // ========================================================
 
   static async saveApiKey(provider: AIProvider, key: string): Promise<{ success: boolean; error?: string }> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.saveApiKey(provider, key);
     }
-    return { success: true };
+    return WebRuntimeService.saveApiKey(provider, key);
   }
 
   static async deleteApiKey(provider: AIProvider): Promise<{ success: boolean; error?: string }> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.deleteApiKey(provider);
     }
-    return { success: true };
+    return WebRuntimeService.deleteApiKey(provider);
   }
 
   static async hasApiKey(provider: AIProvider): Promise<boolean> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.hasApiKey(provider);
     }
-    return false;
+    return WebRuntimeService.hasApiKey(provider);
   }
 
   static async getConfiguredProviders(): Promise<Record<AIProvider, boolean>> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.getConfiguredProviders();
     }
-    return {
-      anthropic: false,
-      openai: false,
-      gemini: false,
-      openrouter: false,
-    };
+    return WebRuntimeService.getConfiguredProviders();
   }
 
   // ========================================================
-  // LLM PROVIDER STREAMING IPC (MAIN PROCESS HTTPS EXECUTION)
-  // RENDERER NEVER SEES OR TOUCHES THE RAW API KEYS
+  // LLM PROVIDER STREAMING (MAIN PROCESS IPC OR WEB HTTPS)
   // ========================================================
 
   static streamLLM(
@@ -186,8 +164,7 @@ export class DesktopBridgeService {
     onError: (errorMessage: string) => void
   ): () => void {
     if (!this.isElectron()) {
-      onError('Live BYOK provider calls require running inside the Dual AI Workspace Electron application with OS safeStorage. Please launch the desktop app or use Mock Mode.');
-      return () => {};
+      return WebRuntimeService.streamLLM(options, onChunk, onEnd, onError);
     }
 
     const bridge = (window as any).desktopBridge;
@@ -221,17 +198,14 @@ export class DesktopBridgeService {
     if (this.isElectron()) {
       return (window as any).desktopBridge.abortLLM(executionId);
     }
-    return false;
+    return WebRuntimeService.abortLLM(executionId);
   }
 
   static async testApiKey(provider: AIProvider): Promise<{ success: boolean; message: string }> {
     if (this.isElectron()) {
       return (window as any).desktopBridge.testApiKey(provider);
     }
-    return {
-      success: false,
-      message: 'API Key testing requires running inside the Dual AI Workspace Electron desktop application.',
-    };
+    return WebRuntimeService.testApiKey(provider);
   }
 
   static async fetchOpenRouterModels(): Promise<any[]> {

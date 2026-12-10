@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Plus, 
   MessageSquare, 
@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { ConversationSession } from '../../types';
+import { CloudStorageService } from '../../services/cloudStorageService';
+import { User } from '@supabase/supabase-js';
 
 interface ResearchAssistantSidebarProps {
   onOpenAuth: () => void;
@@ -50,6 +52,13 @@ export const ResearchAssistantSidebar: React.FC<ResearchAssistantSidebarProps> =
   const [activeMenuSessionId, setActiveMenuSessionId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [showSearch, setShowSearch] = useState(true);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    CloudStorageService.getCurrentUser().then(setCurrentUser);
+    const unsub = CloudStorageService.onAuthStateChange(setCurrentUser);
+    return () => unsub();
+  }, []);
 
   if (!isRightSidebarOpen) return null;
 
@@ -297,23 +306,27 @@ export const ResearchAssistantSidebar: React.FC<ResearchAssistantSidebarProps> =
         )}
       </div>
 
-      {/* 5. User Account Profile Footer matching Images 2 & 7 */}
+      {/* 5. User Account Profile Footer */}
       <div className="p-3 border-t border-[#21262d] flex items-center justify-between bg-[#0a0c10]">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
-            A
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-sm flex-shrink-0">
+            {currentUser?.email ? currentUser.email[0].toUpperCase() : <UserIcon className="w-3.5 h-3.5" />}
           </div>
           <div className="truncate">
-            <div className="text-xs font-semibold text-white truncate max-w-[100px]">Ayman Rayhan</div>
-            <div className="text-[10px] text-[#8b949e]">Community BYOK</div>
+            <div className="text-xs font-semibold text-white truncate max-w-[105px]">
+              {currentUser?.email ? currentUser.email.split('@')[0] : 'Local Workspace'}
+            </div>
+            <div className="text-[10px] text-[#8b949e]">
+              {currentUser ? 'Cloud Connected' : 'BYOK Ready'}
+            </div>
           </div>
         </div>
 
         <button
           onClick={onOpenAuth}
-          className="px-2.5 py-1 bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] rounded-full text-[11px] text-[#c9d1d9] hover:text-white transition-colors"
+          className="px-2.5 py-1 bg-[#161b22] hover:bg-[#21262d] border border-[#30363d] rounded-full text-[11px] text-[#c9d1d9] hover:text-white transition-colors flex-shrink-0"
         >
-          Cloud Sync
+          {currentUser ? 'Synced' : 'Cloud Sync'}
         </button>
       </div>
     </div>

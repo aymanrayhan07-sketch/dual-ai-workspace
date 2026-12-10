@@ -413,7 +413,7 @@ export const ResearchWorkspace: React.FC<ResearchWorkspaceProps> = ({
     if (!hasApiKey(researchProvider)) {
       addResearchMessage({
         sender: 'assistant',
-        content: `❌ **API Key Required for ${researchProvider.toUpperCase()}**\n\nNo API key is configured for **${researchProvider.toUpperCase()}** in OS safeStorage. Please configure your key in **Settings** (top-right gear icon) or switch to **Mock Mode** using the top title bar.`,
+        content: `🔑 **API Key Required for ${researchProvider.toUpperCase()}**\n\nPlease configure your **${researchProvider.toUpperCase()}** API key in **Settings** (top-right gear icon) to start live AI research and architectural analysis, or select a different configured provider.`,
         modelUsed: researchModel,
         providerUsed: researchProvider,
       });

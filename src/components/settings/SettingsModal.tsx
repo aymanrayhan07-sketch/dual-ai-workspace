@@ -17,6 +17,7 @@ import {
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { AIProvider } from '../../types';
 import { LLMClientService } from '../../services/llmClientService';
+import { DesktopBridgeService } from '../../services/desktopBridgeService';
 
 export const SettingsModal: React.FC = () => {
   const { 
@@ -271,9 +272,15 @@ export const SettingsModal: React.FC = () => {
         {/* Security Notice */}
         <div className="mx-5 mt-4 p-3 bg-emerald-950/40 border border-emerald-800/60 rounded-lg flex items-start gap-2.5 text-xs text-emerald-200">
           <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
-          <div>
-            <span className="font-semibold">OS Keychain Security (Electron safeStorage):</span> Keys are stored exclusively in your local operating system keychain (DPAPI). Plaintext keys are never stored in localStorage, JSON, or renderer memory, and are never exposed over IPC.
-          </div>
+          {DesktopBridgeService.isElectron() ? (
+            <div>
+              <span className="font-semibold">OS Keychain Security (Electron safeStorage):</span> Keys are encrypted and stored exclusively in your local operating system keychain (DPAPI). Plaintext keys are never written to localStorage or exposed over IPC.
+            </div>
+          ) : (
+            <div>
+              <span className="font-semibold">Browser Session Security (BYOK):</span> API keys are stored strictly in memory for this browser session (<code className="text-emerald-300">sessionStorage</code>), never saved to persistent disk, and sent directly over HTTPS to your selected AI provider.
+            </div>
+          )}
         </div>
 
         {/* Providers Input List */}
@@ -292,7 +299,7 @@ export const SettingsModal: React.FC = () => {
                     {isConfigured && (
                       <span className="flex items-center gap-1 text-[10px] font-mono bg-emerald-950/80 text-emerald-300 border border-emerald-800/80 px-2 py-0.5 rounded-full">
                         <Lock className="w-2.5 h-2.5 text-emerald-400" />
-                        OS Keychain
+                        {DesktopBridgeService.isElectron() ? 'OS Keychain' : 'Session Vault'}
                       </span>
                     )}
                   </div>

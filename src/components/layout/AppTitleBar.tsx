@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { CloudStorageService } from '../../services/cloudStorageService';
+import { DesktopBridgeService } from '../../services/desktopBridgeService';
+import { ProjectHistoryService } from '../../services/projectHistoryService';
 import { User } from '@supabase/supabase-js';
 
 interface AppTitleBarProps {
@@ -55,6 +57,18 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
       const parts = tempPath.replace(/\\/g, '/').split('/').filter(Boolean);
       const name = parts[parts.length - 1] || 'workspace-project';
       setActiveProject(name, tempPath.trim());
+      ProjectHistoryService.addRecentProject(name, tempPath.trim());
+    }
+  };
+
+  const handleBrowseFolder = async () => {
+    const selected = await DesktopBridgeService.openDirectory();
+    if (selected) {
+      const parts = selected.replace(/\\/g, '/').split('/').filter(Boolean);
+      const name = parts[parts.length - 1] || selected;
+      setActiveProject(name, selected);
+      ProjectHistoryService.addRecentProject(name, selected);
+      setIsEditingPath(false);
     }
   };
 
@@ -101,21 +115,30 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
               </button>
             </div>
           ) : (
-            <button
-              onClick={() => {
-                setTempPath(activeProjectPath);
-                setIsEditingPath(true);
-              }}
-              title="Click to change local workspace directory"
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900/80 hover:bg-zinc-800/80 border border-white/[0.08] hover:border-zinc-700 text-left transition-all group"
-            >
-              <span className="font-medium text-zinc-200 group-hover:text-white truncate max-w-[140px] text-xs">
-                {activeProjectName}
-              </span>
-              <span className="text-[10px] text-zinc-500 font-mono truncate max-w-[200px]">
-                ({activeProjectPath})
-              </span>
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => {
+                  setTempPath(activeProjectPath);
+                  setIsEditingPath(true);
+                }}
+                title="Click to edit workspace path"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900/80 hover:bg-zinc-800/80 border border-white/[0.08] hover:border-zinc-700 text-left transition-all group"
+              >
+                <span className="font-medium text-zinc-200 group-hover:text-white truncate max-w-[140px] text-xs">
+                  {activeProjectName}
+                </span>
+                <span className="text-[10px] text-zinc-500 font-mono truncate max-w-[180px]">
+                  ({activeProjectPath})
+                </span>
+              </button>
+              <button
+                onClick={handleBrowseFolder}
+                title="Open local project folder on your machine"
+                className="px-2 py-1 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 border border-white/[0.08] hover:border-indigo-500/40 text-[11px] text-indigo-300 hover:text-white transition-colors"
+              >
+                Open Folder
+              </button>
+            </div>
           )}
         </div>
       </div>

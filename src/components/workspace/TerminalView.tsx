@@ -20,15 +20,7 @@ export const TerminalView: React.FC = () => {
     output: string;
     status: 'running' | 'success' | 'failed';
     timestamp: number;
-  }>>([
-    {
-      id: 'init-cmd-1',
-      command: 'git status',
-      output: 'On branch main\nYour branch is up to date with \'origin/main\'.\n\nworking tree clean\nDual AI Workspace environment ready.',
-      status: 'success',
-      timestamp: Date.now() - 3600000,
-    },
-  ]);
+  }>>([]);
   const [isRunning, setIsRunning] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -136,6 +128,13 @@ export const TerminalView: React.FC = () => {
 
       {/* 2. Output Stream */}
       <div className="flex-1 overflow-y-auto p-3 space-y-3 font-mono leading-relaxed select-text">
+        {terminalLogs.length === 0 && (
+          <div className="h-full flex flex-col items-center justify-center text-center text-[#8b949e] text-xs font-sans space-y-1">
+            <TerminalIcon className="w-6 h-6 text-[#30363d] mb-1" />
+            <p className="text-zinc-300 font-medium">Workspace Terminal Ready</p>
+            <p className="text-[11px]">Run commands in {activeProjectPath} using the input below.</p>
+          </div>
+        )}
         {terminalLogs.map((log) => (
           <div key={log.id} className="space-y-1">
             <div className="flex items-center gap-1.5 text-blue-400 font-semibold select-none">

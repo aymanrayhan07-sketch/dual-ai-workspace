@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 import { 
   AIProvider, 
   ChatMessage, 
@@ -154,248 +155,49 @@ const initialContext: SharedProjectContext = {
   projectId: 'proj-default',
   projectName: 'dual-ai-workspace',
   rootPath: './workspace',
-  projectObjective: 'Develop standalone dual AI desktop workspace with Coding Agent and Research Assistant connected via Shared Context',
-  techStack: ['React 18', 'TypeScript', 'Tailwind CSS', 'Electron', 'Zustand', 'Vite', 'PrismJS'],
-  userOriginalRequests: [
-    {
-      id: 'req-orig-1',
-      request: 'Build a standalone desktop application combining an autonomous Coding Agent and an AI Research Assistant with Shared Project Context',
-      timestamp: Date.now() - 7200000,
-      status: 'partially_fulfilled',
-    },
-  ],
-  requirements: [
-    { id: 'req-1', description: 'Dual panel split-screen desktop UI with 50/50 resizable divider', status: 'completed' },
-    { id: 'req-2', description: 'Independent input boxes, send buttons, and model selectors', status: 'completed' },
-    { id: 'req-3', description: 'Shared structured context manager with 4-state distinction', status: 'completed' },
-    { id: 'req-4', description: 'Real coding agent with filesystem & terminal tools', status: 'completed' },
-    { id: 'req-5', description: 'Code editor, project explorer, terminal, and web preview tools', status: 'completed' },
-    { id: 'req-6', description: 'Cloud conversation persistence with PostgreSQL/Supabase', status: 'completed' },
-  ],
-  filesTouched: [
-    { path: 'package.json', changeType: 'modified', timestamp: Date.now() - 3600000, summary: 'Configured dependencies and desktop tooling' },
-    { path: 'src/App.tsx', changeType: 'modified', timestamp: Date.now() - 1800000, summary: 'Dual AI Workspace split-screen layout' },
-    { path: 'src/services/sharedContextManager.ts', changeType: 'created', timestamp: Date.now() - 1200000, summary: '4-state context distinction manager' },
-    { path: 'src/components/auth/AuthModal.tsx', changeType: 'created', timestamp: Date.now() - 600000, summary: 'Supabase authentication component' },
-  ],
-  featuresImplemented: [
-    'Split-screen resizable layout engine with independent scrolling',
-    'Independent Left (Coding Agent) and Right (Research Assistant) controls',
-    'Integrated Project Explorer, Code Editor, Terminal, and Live Preview',
-    'Autonomous ReAct tool execution loop (read_file, write_to_file, replace_in_file, execute_command)',
-    'Dynamic multi-provider model selector with tool-calling verification',
-    'Shared project memory bridging both workflows with 1-click recommendation transfer',
-  ],
-  featuresPending: [
-    'Deep local git branch visualization',
-    'Multi-device cloud workspace synchronization',
-  ],
+  projectObjective: 'Active Dual AI Workspace project connecting Coding Agent and Research Assistant',
+  techStack: ['TypeScript', 'React', 'Node.js'],
+  userOriginalRequests: [],
+  requirements: [],
+  filesTouched: [],
+  featuresImplemented: [],
+  featuresPending: [],
   currentExecutionStatus: 'idle',
-  lastActionSummary: 'Coding Agent implemented AuthModal.tsx and updated shared project context',
+  lastActionSummary: 'Workspace initialized and ready',
   errorsEncountered: [],
-  events: [
-    {
-      id: 'init-evt-1',
-      type: 'task_completed',
-      timestamp: Date.now() - 600000,
-      description: 'Completed: Initial baseline setup and AuthModal.tsx implementation',
-      isMock: false,
-    },
-  ],
+  events: [],
   unresolvedIssues: [],
-  keyDecisions: [
-    {
-      decision: 'Dual Independent AI Runtimes with Shared Context',
-      rationale: 'Allows using a specialized coding model on the left and a reasoning/research model on the right without cross-contamination',
-      timestamp: Date.now() - 7200000,
-    },
-    {
-      decision: 'Cline-compatible tool execution schemas',
-      rationale: 'Battle-tested XML tags for safe file reading, targeted diff replacements, and terminal commands',
-      timestamp: Date.now() - 3600000,
-    },
-  ],
-  recommendationsFromResearch: [
-    {
-      id: 'rec-1',
-      recommendation: 'Add client-side rate limiting and password strength indicator to AuthModal.tsx',
-      rationale: 'Prevents brute force attempts and improves UX before production deployment.',
-      status: 'suggested',
-      timestamp: Date.now() - 900000,
-    },
-  ],
+  keyDecisions: [],
+  recommendationsFromResearch: [],
   updatedAt: Date.now(),
 };
 
 const initialDiagnostics: BridgeDiagnosticsState = {
   eventCaptureStatus: 'idle',
-  eventsCapturedCount: 1,
-  lastEventTimestamp: Date.now() - 600000,
-  contextGenerationStatus: 'generated',
-  lastContextUpdateTimestamp: Date.now() - 600000,
+  eventsCapturedCount: 0,
+  lastEventTimestamp: null,
+  contextGenerationStatus: 'pending',
+  lastContextUpdateTimestamp: null,
   contextTransferStatus: 'idle',
-  filesIncludedCount: 4,
+  filesIncludedCount: 0,
   researchResponseStatus: 'idle',
   lastPayloadTransferred: null,
   errors: [],
 };
 
-const initialCoderMessages: ChatMessage[] = [
-  {
-    id: 'coder-msg-1',
-    sender: 'user',
-    content: 'Inspect the workspace and implement an authentication modal component with email login and OAuth providers in `src/components/auth/AuthModal.tsx`.',
-    timestamp: Date.now() - 3600000,
-    modelUsed: 'claude-3-5-sonnet-20241022',
-    providerUsed: 'anthropic',
-  },
-  {
-    id: 'coder-msg-2',
-    sender: 'assistant',
-    content: `I'll inspect the project structure and create the authentication modal component for Supabase.
+const initialCoderMessages: ChatMessage[] = [];
 
-<read_file>
-<path>package.json</path>
-</read_file>
-
-Verified that \`@supabase/supabase-js\` and \`lucide-react\` are available. Now creating \`src/components/auth/AuthModal.tsx\`:
-
-<write_to_file>
-<path>src/components/auth/AuthModal.tsx</path>
-<content>
-// Supabase Authentication Modal
-// Handles email passwordless sign-in, password auth, and GitHub/Google OAuth
-</content>
-</write_to_file>
-
-Completed:
-- Created \`src/components/auth/AuthModal.tsx\` with support for email login, password auth, and OAuth providers.
-- Added input format validation and error messaging.
-- Synchronized with the shared project memory so the Research Assistant can inspect the implementation.`,
-    timestamp: Date.now() - 3500000,
-    modelUsed: 'claude-3-5-sonnet-20241022',
-    providerUsed: 'anthropic',
-    toolCalls: [
-      {
-        id: 'tc-1',
-        name: 'read_file',
-        parameters: { path: 'package.json' },
-        status: 'completed',
-        requiresConfirmation: false,
-        output: 'package.json verified.',
-      },
-      {
-        id: 'tc-2',
-        name: 'write_file',
-        parameters: { path: 'src/components/auth/AuthModal.tsx' },
-        status: 'completed',
-        requiresConfirmation: true,
-        output: 'File written successfully.',
-      },
-    ],
-  },
-];
-
-const initialResearchMessages: ChatMessage[] = [
-  {
-    id: 'research-msg-1',
-    sender: 'user',
-    content: 'Analyze what the coding agent has created. What security and UX improvements should we make?',
-    timestamp: Date.now() - 3400000,
-    modelUsed: 'gpt-4o',
-    providerUsed: 'openai',
-  },
-  {
-    id: 'research-msg-2',
-    sender: 'assistant',
-    content: `I have examined the active project context and the coding agent's implementation of \`src/components/auth/AuthModal.tsx\`:
-
-### Architecture & Security Analysis
-1. **OAuth & Supabase Integration**:
-   - The implementation correctly hooks into Supabase's \`signInWithOAuth\` and \`signInWithOtp\`.
-   - The auth state listener is properly configured with an unsubscribe cleanup callback.
-
-2. **Identified Areas for Improvement**:
-   - **Rate Limiting**: There is currently no cooldown on repeated failed submit attempts. Adding a 30-second cooldown after 3 consecutive failures will safeguard against brute force attacks.
-   - **Password Strength**: A real-time password strength meter (entropy bar) would guide users to set stronger credentials.
-   - **Form Accessibility**: Ensure ARIA attributes and focus traps are maintained inside modal viewports.
-
-I can assist in formulating detailed implementation guidelines or drafting test fixtures whenever you are ready.`,
-    timestamp: Date.now() - 3300000,
-    modelUsed: 'gpt-4o',
-    providerUsed: 'openai',
-  },
-];
+const initialResearchMessages: ChatMessage[] = [];
 
 const initialCoderSessions: ConversationSession[] = [
   {
     id: 'session-coder-1',
-    title: 'Dual AI Workspace Architecture',
+    title: 'Coding Agent Session',
     panelType: 'coding_agent',
-    createdAt: Date.now() - 600000, // 10m ago
-    updatedAt: Date.now() - 600000,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
     messages: initialCoderMessages,
-    modelUsed: 'claude-3-5-sonnet-20241022',
-    providerUsed: 'anthropic',
-  },
-  {
-    id: 'session-coder-2',
-    title: 'Ev Journey Planner And Chart',
-    panelType: 'coding_agent',
-    createdAt: Date.now() - 432000000, // 5d ago
-    updatedAt: Date.now() - 432000000,
-    messages: [
-      { id: 'm-2', sender: 'assistant', content: 'EV routing algorithm and chart components configured.', timestamp: Date.now() - 432000000 }
-    ],
-    modelUsed: 'claude-3-5-sonnet-20241022',
-    providerUsed: 'anthropic',
-  },
-  {
-    id: 'session-coder-3',
-    title: 'Run Java Code In VSCode',
-    panelType: 'coding_agent',
-    createdAt: Date.now() - 2073600000, // 24d ago
-    updatedAt: Date.now() - 2073600000,
-    messages: [
-      { id: 'm-3', sender: 'assistant', content: 'Java runner configuration established.', timestamp: Date.now() - 2073600000 }
-    ],
-    modelUsed: 'claude-3-5-sonnet-20241022',
-    providerUsed: 'anthropic',
-  },
-  {
-    id: 'session-coder-4',
-    title: 'Creating New VS Code Workspace',
-    panelType: 'coding_agent',
-    createdAt: Date.now() - 2073600000, // 24d ago
-    updatedAt: Date.now() - 2073600000,
-    messages: [
-      { id: 'm-4', sender: 'assistant', content: 'Workspace files and extensions template initialized.', timestamp: Date.now() - 2073600000 }
-    ],
-    modelUsed: 'claude-3-5-sonnet-20241022',
-    providerUsed: 'anthropic',
-  },
-  {
-    id: 'session-coder-5',
-    title: 'Sylva Living Green Hero',
-    panelType: 'coding_agent',
-    createdAt: Date.now() - 2419200000, // 28d ago
-    updatedAt: Date.now() - 2419200000,
-    messages: [
-      { id: 'm-5', sender: 'assistant', content: 'Landing page hero section built with Tailwind.', timestamp: Date.now() - 2419200000 }
-    ],
-    modelUsed: 'claude-3-5-sonnet-20241022',
-    providerUsed: 'anthropic',
-  },
-  {
-    id: 'session-coder-6',
-    title: 'BuildBridge AI Workspace Prototype',
-    panelType: 'coding_agent',
-    createdAt: Date.now() - 2505600000, // 29d ago
-    updatedAt: Date.now() - 2505600000,
-    messages: [
-      { id: 'm-6', sender: 'assistant', content: 'Initial BuildBridge prototype setup.', timestamp: Date.now() - 2505600000 }
-    ],
-    modelUsed: 'claude-3-5-sonnet-20241022',
+    modelUsed: 'claude-3-7-sonnet-20250219',
     providerUsed: 'anthropic',
   },
 ];
@@ -403,87 +205,19 @@ const initialCoderSessions: ConversationSession[] = [
 const initialResearchSessions: ConversationSession[] = [
   {
     id: 'session-res-1',
-    title: 'LLM Vs AI Agent Study',
+    title: 'Research & Architecture',
     panelType: 'research_assistant',
-    createdAt: Date.now() - 300000, // 5m ago
-    updatedAt: Date.now() - 300000,
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
     messages: initialResearchMessages,
-    modelUsed: 'gpt-4o',
-    providerUsed: 'openai',
-  },
-  {
-    id: 'session-res-2',
-    title: 'Climate Bootcamp Ideas',
-    panelType: 'research_assistant',
-    createdAt: Date.now() - 86400000, // 1d ago
-    updatedAt: Date.now() - 86400000,
-    messages: [{ id: 'rm-2', sender: 'assistant', content: 'Curriculum ideas for carbon tech and renewable energy modules.', timestamp: Date.now() - 86400000 }],
-    modelUsed: 'gpt-4o',
-    providerUsed: 'openai',
-  },
-  {
-    id: 'session-res-3',
-    title: 'EV Sales Bar Graph',
-    panelType: 'research_assistant',
-    createdAt: Date.now() - 259200000, // 3d ago
-    updatedAt: Date.now() - 259200000,
-    messages: [{ id: 'rm-3', sender: 'assistant', content: 'Comparative analysis of EV adoption curves and charting options.', timestamp: Date.now() - 259200000 }],
-    modelUsed: 'gpt-4o',
-    providerUsed: 'openai',
-  },
-  {
-    id: 'session-res-4',
-    title: 'Climate Tech Program Details',
-    panelType: 'research_assistant',
-    createdAt: Date.now() - 518400000, // 6d ago
-    updatedAt: Date.now() - 518400000,
-    messages: [{ id: 'rm-4', sender: 'assistant', content: 'Grant funding opportunities and research labs survey.', timestamp: Date.now() - 518400000 }],
-    modelUsed: 'gpt-4o',
-    providerUsed: 'openai',
-  },
-  {
-    id: 'session-res-5',
-    title: 'Java Presentation Script',
-    panelType: 'research_assistant',
-    createdAt: Date.now() - 1036800000, // 12d ago
-    updatedAt: Date.now() - 1036800000,
-    messages: [{ id: 'rm-5', sender: 'assistant', content: 'Slide deck speaking notes for Java virtual machine internals.', timestamp: Date.now() - 1036800000 }],
-    modelUsed: 'gpt-4o',
-    providerUsed: 'openai',
-  },
-  {
-    id: 'session-res-6',
-    title: 'Learn Data Structures Generics',
-    panelType: 'research_assistant',
-    createdAt: Date.now() - 1555200000, // 18d ago
-    updatedAt: Date.now() - 1555200000,
-    messages: [{ id: 'rm-6', sender: 'assistant', content: 'Generics type parameters, variance, and heap pollution explanation.', timestamp: Date.now() - 1555200000 }],
-    modelUsed: 'gpt-4o',
-    providerUsed: 'openai',
-  },
-  {
-    id: 'session-res-7',
-    title: 'VTU Modules 3 and 4 Topics',
-    panelType: 'research_assistant',
-    createdAt: Date.now() - 2160000000, // 25d ago
-    updatedAt: Date.now() - 2160000000,
-    messages: [{ id: 'rm-7', sender: 'assistant', content: 'Compiler design and lexical analysis study notes.', timestamp: Date.now() - 2160000000 }],
-    modelUsed: 'gpt-4o',
-    providerUsed: 'openai',
-  },
-  {
-    id: 'session-res-8',
-    title: 'Code overview summary',
-    panelType: 'research_assistant',
-    createdAt: Date.now() - 2592000000, // 1mo ago
-    updatedAt: Date.now() - 2592000000,
-    messages: [{ id: 'rm-8', sender: 'assistant', content: 'High-level architectural overview of repository dependencies.', timestamp: Date.now() - 2592000000 }],
     modelUsed: 'gpt-4o',
     providerUsed: 'openai',
   },
 ];
 
-export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
+export const useWorkspaceStore = create<WorkspaceState>()(
+  persist(
+    (set, get) => ({
   splitRatio: 50,
   setSplitRatio: (ratio) => set({ splitRatio: Math.min(80, Math.max(20, ratio)) }),
   isSettingsOpen: false,
@@ -529,7 +263,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   // Coding Agent State
   coderProvider: 'anthropic',
   setCoderProvider: (provider) => set({ coderProvider: provider }),
-  coderModel: 'claude-3-5-sonnet-20241022',
+  coderModel: 'claude-3-7-sonnet-20250219',
   setCoderModel: (model) => set({ coderModel: model }),
   coderInput: '',
   setCoderInput: (input) => set({ coderInput: input }),
@@ -542,11 +276,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     };
     set((state) => {
       const updatedMessages = [...state.coderMessages, newMessage];
-      const updatedSessions = state.coderSessions.map((s) =>
-        s.id === state.activeCoderSessionId
-          ? { ...s, messages: updatedMessages, updatedAt: Date.now() }
-          : s
-      );
+      const updatedSessions = state.coderSessions.map((s) => {
+        if (s.id !== state.activeCoderSessionId) return s;
+        const shouldAutoTitle =
+          newMessage.sender === 'user' &&
+          state.coderMessages.filter((m) => m.sender === 'user').length === 0 &&
+          (s.title.startsWith('Coding Session') || s.title.startsWith('Workspace Coding'));
+        const nextTitle = shouldAutoTitle
+          ? newMessage.content.replace(/\s+/g, ' ').trim().slice(0, 38) + (newMessage.content.trim().length > 38 ? '...' : '')
+          : s.title;
+        return { ...s, title: nextTitle || s.title, messages: updatedMessages, updatedAt: Date.now() };
+      });
       return {
         coderMessages: updatedMessages,
         coderSessions: updatedSessions,
@@ -564,7 +304,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         isStreaming,
         ...(toolCalls !== undefined ? { toolCalls } : {}),
       };
-      return { coderMessages: msgs };
+      const updatedSessions = state.coderSessions.map((s) =>
+        s.id === state.activeCoderSessionId
+          ? { ...s, messages: msgs, updatedAt: Date.now() }
+          : s
+      );
+      return { coderMessages: msgs, coderSessions: updatedSessions };
     });
   },
   clearCoderMessages: () => set((state) => {
@@ -600,23 +345,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       panelType: 'coding_agent',
       createdAt: Date.now(),
       updatedAt: Date.now(),
-      messages: [
-        {
-          id: `msg-${Date.now()}`,
-          sender: 'assistant',
-          content: 'Started new Coding Session. Ready to inspect, code, test, or execute commands.',
-          timestamp: Date.now(),
-          modelUsed: get().coderModel,
-          providerUsed: get().coderProvider,
-        },
-      ],
+      messages: [],
       modelUsed: get().coderModel,
       providerUsed: get().coderProvider,
     };
     set((state) => ({
       coderSessions: [newSession, ...state.coderSessions],
       activeCoderSessionId: newId,
-      coderMessages: newSession.messages,
+      coderMessages: [],
+      coderViewMode: 'chat',
     }));
   },
   renameCoderSession: (id, newTitle) => {
@@ -649,15 +386,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   setCoderViewMode: (mode) => set({ coderViewMode: mode }),
 
   // Code Editor State
-  openFiles: [
-    {
-      path: 'src/App.tsx',
-      name: 'App.tsx',
-      content: '// Dual AI Workspace App Root\n// Side-by-side Coding Agent and Research Assistant\n',
-      isDirty: false,
-    },
-  ],
-  activeEditorPath: 'src/App.tsx',
+  openFiles: [],
+  activeEditorPath: null,
   openFileInEditor: async (path, content) => {
     const existing = get().openFiles.find((f) => f.path === path);
     if (existing) {
@@ -738,7 +468,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
 
   // Web Preview State
-  previewUrl: 'http://localhost:5173',
+  previewUrl: typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5174',
   setPreviewUrl: (url) => set({ previewUrl: url }),
 
   // Research Assistant State
@@ -757,11 +487,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     };
     set((state) => {
       const updatedMessages = [...state.researchMessages, newMessage];
-      const updatedSessions = state.researchSessions.map((s) =>
-        s.id === state.activeResearchSessionId
-          ? { ...s, messages: updatedMessages, updatedAt: Date.now() }
-          : s
-      );
+      const updatedSessions = state.researchSessions.map((s) => {
+        if (s.id !== state.activeResearchSessionId) return s;
+        const shouldAutoTitle =
+          newMessage.sender === 'user' &&
+          state.researchMessages.filter((m) => m.sender === 'user').length === 0 &&
+          (s.title.startsWith('Research Session') || s.title.startsWith('Architecture & Research'));
+        const nextTitle = shouldAutoTitle
+          ? newMessage.content.replace(/\s+/g, ' ').trim().slice(0, 38) + (newMessage.content.trim().length > 38 ? '...' : '')
+          : s.title;
+        return { ...s, title: nextTitle || s.title, messages: updatedMessages, updatedAt: Date.now() };
+      });
       return {
         researchMessages: updatedMessages,
         researchSessions: updatedSessions,
@@ -781,7 +517,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         ...(thoughtProcess !== undefined ? { thoughtProcess } : {}),
         ...(isDeepThinking !== undefined ? { isDeepThinking } : {}),
       };
-      return { researchMessages: msgs };
+      const updatedSessions = state.researchSessions.map((s) =>
+        s.id === state.activeResearchSessionId
+          ? { ...s, messages: msgs, updatedAt: Date.now() }
+          : s
+      );
+      return { researchMessages: msgs, researchSessions: updatedSessions };
     });
   },
   clearResearchMessages: () => set((state) => {
@@ -817,23 +558,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       panelType: 'research_assistant',
       createdAt: Date.now(),
       updatedAt: Date.now(),
-      messages: [
-        {
-          id: `msg-${Date.now()}`,
-          sender: 'assistant',
-          content: 'Started new Research Session. Ready to advise on architecture, research, or inspect the coding agent\'s work.',
-          timestamp: Date.now(),
-          modelUsed: get().researchModel,
-          providerUsed: get().researchProvider,
-        },
-      ],
+      messages: [],
       modelUsed: get().researchModel,
       providerUsed: get().researchProvider,
     };
     set((state) => ({
       researchSessions: [newSession, ...state.researchSessions],
       activeResearchSessionId: newId,
-      researchMessages: newSession.messages,
+      researchMessages: [],
     }));
   },
   renameResearchSession: (id, newTitle) => {
@@ -911,21 +643,17 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   },
   resetSharedSession: () => {
     const timestamp = Date.now();
-    set({
+    set((state) => ({
       sharedContext: {
         ...initialContext,
+        projectName: state.activeProjectName,
+        rootPath: state.activeProjectPath,
         events: [],
         errorsEncountered: [],
-        featuresImplemented: [
-          'Split-screen resizable layout engine with independent scrolling',
-          'Independent Left (Coding Agent) and Right (Research Assistant) controls',
-        ],
+        featuresImplemented: [],
         featuresPending: [],
-        filesTouched: [
-          { path: 'package.json', changeType: 'modified', timestamp, summary: 'Clean baseline configuration' },
-          { path: 'src/App.tsx', changeType: 'modified', timestamp, summary: 'Root application template' },
-        ],
-        lastActionSummary: 'Simulated session reset to clean baseline state',
+        filesTouched: [],
+        lastActionSummary: 'Workspace session reset',
         currentExecutionStatus: 'idle',
         updatedAt: timestamp,
       },
@@ -933,24 +661,24 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         eventCaptureStatus: 'idle',
         eventsCapturedCount: 0,
         lastEventTimestamp: null,
-        contextGenerationStatus: 'generated',
+        contextGenerationStatus: 'pending',
         lastContextUpdateTimestamp: timestamp,
         contextTransferStatus: 'idle',
-        filesIncludedCount: 2,
+        filesIncludedCount: 0,
         researchResponseStatus: 'idle',
         lastPayloadTransferred: null,
         errors: [],
       },
-    });
+    }));
   },
 
-  // Operating Mode (Demo Mode / LLM Test Mode / Full Integration Mode) & Diagnostics State
-  workspaceMode: 'demo',
+  // Operating Mode (Full Integration / LLM Test / Demo Simulation) & Diagnostics State
+  workspaceMode: 'full_integration',
   setWorkspaceMode: (mode) => set({
     workspaceMode: mode,
     isMockMode: mode === 'demo',
   }),
-  isMockMode: true,
+  isMockMode: false,
   setIsMockMode: (mock) => set({
     isMockMode: mock,
     workspaceMode: mock ? 'demo' : 'full_integration',
@@ -1034,7 +762,38 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       set({ isFetchingModels: false });
     }
   },
-}));
+}),
+    {
+      name: 'dual_ai_workspace_state_v1',
+      partialize: (state) => ({
+        splitRatio: state.splitRatio,
+        activeProjectName: state.activeProjectName,
+        activeProjectPath: state.activeProjectPath,
+        coderProvider: state.coderProvider,
+        coderModel: state.coderModel,
+        coderSessions: state.coderSessions,
+        activeCoderSessionId: state.activeCoderSessionId,
+        coderMessages: state.coderMessages,
+        researchProvider: state.researchProvider,
+        researchModel: state.researchModel,
+        researchSessions: state.researchSessions,
+        activeResearchSessionId: state.activeResearchSessionId,
+        researchMessages: state.researchMessages,
+        sharedContext: state.sharedContext,
+        workspaceMode: state.workspaceMode,
+        isMockMode: state.isMockMode,
+      }),
+      onRehydrateStorage: () => (state) => {
+        if (state) {
+          state.coderStatus = 'idle';
+          state.coderIsStreaming = false;
+          state.researchStatus = 'idle';
+          state.researchIsStreaming = false;
+        }
+      },
+    }
+  )
+);
 
 // Initialize configured providers on startup
 useWorkspaceStore.getState().refreshConfiguredProviders();
