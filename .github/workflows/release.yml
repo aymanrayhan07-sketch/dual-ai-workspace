@@ -34,16 +34,25 @@ jobs:
       - name: Package Windows Installer (NSIS & Portable)
         run: npx electron-builder --win --publish never
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            release/*.exe
-            release/*.blockmap
-          generate_release_notes: true
-
       - name: Upload Installer Artifacts
         uses: actions/upload-artifact@v4
         with:
           name: windows-installers
-          path: release/*.exe
+          path: |
+            release/*.exe
+            release/*.blockmap
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Dual AI Workspace ${{ github.ref_name }}
+          body: |
+            Windows standalone desktop release for **Dual AI Workspace**.
+
+            ### Downloads
+            - **Windows Installer (`Setup.exe`):** Standard installer with Start Menu and Desktop shortcuts.
+            - **Portable (`Portable.exe`):** Zero-install standalone executable.
+          files: |
+            release/*.exe
+            release/*.blockmap
+          generate_release_notes: false
