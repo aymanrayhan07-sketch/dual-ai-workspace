@@ -22,17 +22,21 @@
       "dist-electron/**/*"
     ],
     "win": {
+      "signAndEditExecutable": false,
       "target": [
         "nsis",
         "portable"
-      ],
-      "artifactName": "${productName}.Setup.${version}.${ext}"
+      ]
     },
     "nsis": {
+      "artifactName": "${productName}.Setup.${version}.${ext}",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    },
+    "portable": {
+      "artifactName": "${productName}.Portable.${version}.${ext}"
     }
   },
   "keywords": [
