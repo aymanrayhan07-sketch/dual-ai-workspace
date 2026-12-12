@@ -11,7 +11,7 @@ import { BridgeDiagnosticsModal } from './components/diagnostics/BridgeDiagnosti
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { useWorkspaceStore } from './stores/workspaceStore';
 import { DesktopBridgeService } from './services/desktopBridgeService';
-import { KeyRound, X } from 'lucide-react';
+import { KeyRound, X, Minimize } from 'lucide-react';
 
 export const App: React.FC = () => {
   const { 
@@ -31,44 +31,69 @@ export const App: React.FC = () => {
 
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [dismissSetupBanner, setDismissSetupBanner] = useState(false);
+  const [isWindowFullscreen, setIsWindowFullscreen] = useState(false);
 
   useEffect(() => {
     refreshConfiguredProviders();
+    DesktopBridgeService.isWindowFullscreen().then(setIsWindowFullscreen);
+    const unsubFs = DesktopBridgeService.onWindowFullscreenChanged(setIsWindowFullscreen);
+    return () => unsubFs();
   }, [refreshConfiguredProviders]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'F11') {
         e.preventDefault();
-        DesktopBridgeService.toggleWindowFullscreen();
+        DesktopBridgeService.toggleWindowFullscreen().then(setIsWindowFullscreen);
       } else if (
         e.key === 'Escape' &&
-        maximizedPanel !== 'none' &&
         !isSettingsOpen &&
         !isContextInspectorOpen &&
         !isQuickFileFinderOpen &&
         !isDiagnosticsOpen &&
         !isAuthOpen
       ) {
-        setMaximizedPanel('none');
+        if (maximizedPanel !== 'none') {
+          setMaximizedPanel('none');
+        } else if (isWindowFullscreen) {
+          DesktopBridgeService.toggleWindowFullscreen().then(setIsWindowFullscreen);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [maximizedPanel, setMaximizedPanel, isSettingsOpen, isContextInspectorOpen, isQuickFileFinderOpen, isDiagnosticsOpen, isAuthOpen]);
+  }, [maximizedPanel, setMaximizedPanel, isWindowFullscreen, isSettingsOpen, isContextInspectorOpen, isQuickFileFinderOpen, isDiagnosticsOpen, isAuthOpen]);
+
+  const isAnyFullscreen = isWindowFullscreen || maximizedPanel !== 'none';
 
   const hasAnyProviderKey = Object.values(configuredProviders).some(Boolean);
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#09090b] text-zinc-100 overflow-hidden select-none font-sans antialiased">
+    <div className="h-screen w-screen flex flex-col bg-[#09090b] text-zinc-100 overflow-hidden select-none font-sans antialiased relative">
       {/* ============================================================== */}
-      {/* 1. UNIFIED APPLICATION TITLE BAR                               */}
+      {/* 1. UNIFIED APPLICATION TITLE BAR (HIDDEN IN FULLSCREEN)        */}
       {/* ============================================================== */}
-      <AppTitleBar
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        onOpenContextInspector={() => setIsContextInspectorOpen(true)}
-        onOpenAuth={() => setIsAuthOpen(true)}
-      />
+      {!isAnyFullscreen && (
+        <AppTitleBar
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenContextInspector={() => setIsContextInspectorOpen(true)}
+          onOpenAuth={() => setIsAuthOpen(true)}
+        />
+      )}
+
+      {/* Top-edge hover reveal trigger to exit window fullscreen */}
+      {isWindowFullscreen && (
+        <div className="fixed top-0 inset-x-0 h-3 z-50 flex justify-center group">
+          <button
+            onClick={() => DesktopBridgeService.toggleWindowFullscreen().then(setIsWindowFullscreen)}
+            className="mt-1.5 h-7 px-3 rounded-full bg-zinc-900/95 hover:bg-zinc-800 border border-white/15 text-[11px] text-zinc-200 hover:text-white flex items-center gap-1.5 shadow-2xl backdrop-blur-md opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+            title="Exit App Full Screen (Esc / F11)"
+          >
+            <Minimize className="w-3.5 h-3.5 text-indigo-400" />
+            <span>Exit Full Screen (Esc)</span>
+          </button>
+        </div>
+      )}
 
       {/* ============================================================== */}
       {/* FIRST-RUN BYOK ONBOARDING BAR (ONLY IF NO KEYS CONFIGURED)     */}
