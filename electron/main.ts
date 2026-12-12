@@ -48,6 +48,14 @@ function createWindow() {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+
+  mainWindow.on('enter-full-screen', () => {
+    mainWindow?.webContents.send('window:fullscreenChanged', true);
+  });
+
+  mainWindow.on('leave-full-screen', () => {
+    mainWindow?.webContents.send('window:fullscreenChanged', false);
+  });
 }
 
 app.whenReady().then(() => {
@@ -319,4 +327,19 @@ ipcMain.handle('llm:testKey', async (_, provider: AIProviderId) => {
 
 ipcMain.handle('llm:fetchOpenRouterModels', async () => {
   return LLMProviderService.fetchOpenRouterModels();
+});
+
+// ==========================================
+// WINDOW FULLSCREEN CONTROL
+// ==========================================
+
+ipcMain.handle('window:toggleFullscreen', async () => {
+  if (!mainWindow) return false;
+  const next = !mainWindow.isFullScreen();
+  mainWindow.setFullScreen(next);
+  return next;
+});
+
+ipcMain.handle('window:isFullscreen', async () => {
+  return mainWindow ? mainWindow.isFullScreen() : false;
 });

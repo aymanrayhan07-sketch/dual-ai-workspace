@@ -10,13 +10,20 @@ import { QuickFileFinderModal } from './components/navigation/QuickFileFinderMod
 import { BridgeDiagnosticsModal } from './components/diagnostics/BridgeDiagnosticsModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { useWorkspaceStore } from './stores/workspaceStore';
+import { DesktopBridgeService } from './services/desktopBridgeService';
 import { KeyRound, X } from 'lucide-react';
 
 export const App: React.FC = () => {
   const { 
     splitRatio, 
+    maximizedPanel,
+    setMaximizedPanel,
+    isSettingsOpen,
     setIsSettingsOpen, 
+    isContextInspectorOpen,
     setIsContextInspectorOpen,
+    isQuickFileFinderOpen,
+    isDiagnosticsOpen,
     configuredProviders,
     refreshConfiguredProviders,
     isMockMode,
@@ -28,6 +35,27 @@ export const App: React.FC = () => {
   useEffect(() => {
     refreshConfiguredProviders();
   }, [refreshConfiguredProviders]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F11') {
+        e.preventDefault();
+        DesktopBridgeService.toggleWindowFullscreen();
+      } else if (
+        e.key === 'Escape' &&
+        maximizedPanel !== 'none' &&
+        !isSettingsOpen &&
+        !isContextInspectorOpen &&
+        !isQuickFileFinderOpen &&
+        !isDiagnosticsOpen &&
+        !isAuthOpen
+      ) {
+        setMaximizedPanel('none');
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [maximizedPanel, setMaximizedPanel, isSettingsOpen, isContextInspectorOpen, isQuickFileFinderOpen, isDiagnosticsOpen, isAuthOpen]);
 
   const hasAnyProviderKey = Object.values(configuredProviders).some(Boolean);
 
@@ -76,39 +104,43 @@ export const App: React.FC = () => {
       {/* ============================================================== */}
       <div className="flex-1 flex flex-row overflow-hidden relative bg-[#09090b]">
         {/* ============================================================ */}
-        {/* LEFT WORKSPACE: CODING AGENT WORKSPACE (50%)                 */}
+        {/* LEFT WORKSPACE: CODING AGENT WORKSPACE                       */}
         {/* ============================================================ */}
-        <div
-          style={{ width: `${splitRatio}%` }}
-          className="h-full flex flex-col overflow-hidden min-w-[360px] bg-[#0c0d12]"
-        >
-          <ErrorBoundary fallbackTitle="Coding Agent Workspace Error">
-            <CodingAgentWorkspace
-              onOpenSettings={() => setIsSettingsOpen(true)}
-            />
-          </ErrorBoundary>
-        </div>
+        {maximizedPanel !== 'research_assistant' && (
+          <div
+            style={{ width: maximizedPanel === 'coding_agent' ? '100%' : `${splitRatio}%` }}
+            className="h-full flex flex-col overflow-hidden min-w-[360px] bg-[#0c0d12]"
+          >
+            <ErrorBoundary fallbackTitle="Coding Agent Workspace Error">
+              <CodingAgentWorkspace
+                onOpenSettings={() => setIsSettingsOpen(true)}
+              />
+            </ErrorBoundary>
+          </div>
+        )}
 
         {/* ============================================================ */}
         {/* DRAGGABLE RESIZER SPLITTER                                    */}
         {/* ============================================================ */}
-        <ResizableSplitter />
+        {maximizedPanel === 'none' && <ResizableSplitter />}
 
         {/* ============================================================ */}
-        {/* RIGHT WORKSPACE: RESEARCH AI ASSISTANT (50%)                 */}
+        {/* RIGHT WORKSPACE: RESEARCH AI ASSISTANT                       */}
         {/* ============================================================ */}
-        <div
-          style={{ width: `${100 - splitRatio}%` }}
-          className="h-full flex flex-col overflow-hidden min-w-[360px] bg-[#0c0d12]"
-        >
-          <ErrorBoundary fallbackTitle="Research Assistant Workspace Error">
-            <ResearchWorkspace
-              onOpenAuth={() => setIsAuthOpen(true)}
-              onOpenSettings={() => setIsSettingsOpen(true)}
-              onOpenContextInspector={() => setIsContextInspectorOpen(true)}
-            />
-          </ErrorBoundary>
-        </div>
+        {maximizedPanel !== 'coding_agent' && (
+          <div
+            style={{ width: maximizedPanel === 'research_assistant' ? '100%' : `${100 - splitRatio}%` }}
+            className="h-full flex flex-col overflow-hidden min-w-[360px] bg-[#0c0d12]"
+          >
+            <ErrorBoundary fallbackTitle="Research Assistant Workspace Error">
+              <ResearchWorkspace
+                onOpenAuth={() => setIsAuthOpen(true)}
+                onOpenSettings={() => setIsSettingsOpen(true)}
+                onOpenContextInspector={() => setIsContextInspectorOpen(true)}
+              />
+            </ErrorBoundary>
+          </div>
+        )}
       </div>
 
       {/* ============================================================== */}

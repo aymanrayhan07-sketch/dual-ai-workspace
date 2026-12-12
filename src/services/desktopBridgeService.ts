@@ -215,6 +215,41 @@ export class DesktopBridgeService {
     return [];
   }
 
+  static async toggleWindowFullscreen(): Promise<boolean> {
+    if (this.isElectron() && (window as any).desktopBridge.toggleFullscreen) {
+      return (window as any).desktopBridge.toggleFullscreen();
+    }
+    if (typeof document !== 'undefined') {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen?.();
+        return true;
+      } else {
+        await document.exitFullscreen?.();
+        return false;
+      }
+    }
+    return false;
+  }
+
+  static async isWindowFullscreen(): Promise<boolean> {
+    if (this.isElectron() && (window as any).desktopBridge.isFullscreen) {
+      return (window as any).desktopBridge.isFullscreen();
+    }
+    return typeof document !== 'undefined' && Boolean(document.fullscreenElement);
+  }
+
+  static onWindowFullscreenChanged(callback: (isFs: boolean) => void): () => void {
+    if (this.isElectron() && (window as any).desktopBridge.onFullscreenChanged) {
+      return (window as any).desktopBridge.onFullscreenChanged(callback);
+    }
+    if (typeof document !== 'undefined') {
+      const handler = () => callback(Boolean(document.fullscreenElement));
+      document.addEventListener('fullscreenchange', handler);
+      return () => document.removeEventListener('fullscreenchange', handler);
+    }
+    return () => {};
+  }
+
   /**
    * Identifies if an action is potentially destructive and requires user confirmation
    */

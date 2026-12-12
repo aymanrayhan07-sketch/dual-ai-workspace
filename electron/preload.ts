@@ -54,4 +54,13 @@ contextBridge.exposeInMainWorld('desktopBridge', {
     ipcRenderer.on(`llm:error:${executionId}`, handler);
     return () => ipcRenderer.removeListener(`llm:error:${executionId}`, handler);
   },
+
+  // --- Window Controls ---
+  toggleFullscreen: () => ipcRenderer.invoke('window:toggleFullscreen'),
+  isFullscreen: () => ipcRenderer.invoke('window:isFullscreen'),
+  onFullscreenChanged: (callback: (isFs: boolean) => void) => {
+    const handler = (_: any, isFs: boolean) => callback(isFs);
+    ipcRenderer.on('window:fullscreenChanged', handler);
+    return () => ipcRenderer.removeListener('window:fullscreenChanged', handler);
+  },
 });

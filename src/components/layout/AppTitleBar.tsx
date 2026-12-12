@@ -10,7 +10,9 @@ import {
   CheckCircle2,
   ExternalLink,
   ChevronRight,
-  Activity
+  Activity,
+  Maximize,
+  Minimize
 } from 'lucide-react';
 import { useWorkspaceStore } from '../../stores/workspaceStore';
 import { CloudStorageService } from '../../services/cloudStorageService';
@@ -44,11 +46,17 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
   const [isEditingPath, setIsEditingPath] = useState(false);
   const [tempPath, setTempPath] = useState(activeProjectPath);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     CloudStorageService.getCurrentUser().then(setCurrentUser);
     const unsubscribe = CloudStorageService.onAuthStateChange(setCurrentUser);
-    return () => unsubscribe();
+    DesktopBridgeService.isWindowFullscreen().then(setIsFullscreen);
+    const unsubFs = DesktopBridgeService.onWindowFullscreenChanged(setIsFullscreen);
+    return () => {
+      unsubscribe();
+      unsubFs();
+    };
   }, []);
 
   const handleSavePath = () => {
@@ -217,6 +225,22 @@ export const AppTitleBar: React.FC<AppTitleBarProps> = ({
         >
           <Database className="w-3.5 h-3.5 text-cyan-400" />
           <span className="font-medium">{currentUser ? currentUser.email?.split('@')[0] : 'Cloud Sync'}</span>
+        </button>
+
+        {/* Fullscreen Toggle Button */}
+        <button
+          onClick={async () => {
+            const next = await DesktopBridgeService.toggleWindowFullscreen();
+            setIsFullscreen(next);
+          }}
+          className={`p-1.5 rounded-lg border transition-all shadow-sm ${
+            isFullscreen
+              ? 'bg-indigo-500/20 border-indigo-500/40 text-indigo-300 hover:text-white'
+              : 'bg-zinc-900/80 hover:bg-zinc-800 border-white/[0.08] hover:border-zinc-700 text-zinc-400 hover:text-white'
+          }`}
+          title={isFullscreen ? 'Exit Full Screen (F11)' : 'Enter App Full Screen (F11)'}
+        >
+          {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
         </button>
 
         {/* Settings Button */}

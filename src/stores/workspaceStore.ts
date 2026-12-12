@@ -32,6 +32,9 @@ interface WorkspaceState {
   // Layout State
   splitRatio: number;
   setSplitRatio: (ratio: number) => void;
+  maximizedPanel: 'none' | 'coding_agent' | 'research_assistant';
+  setMaximizedPanel: (panel: 'none' | 'coding_agent' | 'research_assistant') => void;
+  toggleMaximizedPanel: (panel: 'coding_agent' | 'research_assistant') => void;
   isSettingsOpen: boolean;
   setIsSettingsOpen: (open: boolean) => void;
   isContextInspectorOpen: boolean;
@@ -220,6 +223,11 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     (set, get) => ({
   splitRatio: 50,
   setSplitRatio: (ratio) => set({ splitRatio: Math.min(80, Math.max(20, ratio)) }),
+  maximizedPanel: 'none',
+  setMaximizedPanel: (panel) => set({ maximizedPanel: panel }),
+  toggleMaximizedPanel: (panel) => set((state) => ({
+    maximizedPanel: state.maximizedPanel === panel ? 'none' : panel,
+  })),
   isSettingsOpen: false,
   setIsSettingsOpen: (open) => set({ isSettingsOpen: open }),
   isContextInspectorOpen: false,
